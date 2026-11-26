@@ -9,6 +9,7 @@ using Friday.Infrastructure.Services;
 using Friday.Mcp.Client;
 using FRIDAY.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -489,6 +490,28 @@ public class FridayIntegrationTests : IDisposable
         Assert.False(turn4.IsError);
         Assert.Equal("voice", turn4.InputMode);
         Assert.Equal(0, await db.Tasks.CountAsync());
+    }
+
+    [Fact]
+    public void GroqLlmClient_ReadsGroqEnvConfiguration_AndKeepsDefaultModel()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Groq:ApiKey"] = "gsk_envConfiguredSyntheticTestValue",
+                ["Groq:Model"] = "openai/gpt-oss-120b"
+            })
+            .Build();
+
+        var groqOptions = Options.Create(new GroqOptions());
+        var env = new TestHostEnvironment(_tempRoot) { EnvironmentName = Environments.Production };
+        using var http = new HttpClient();
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+
+        var client = new GroqLlmClient(http, groqOptions, config, env, loggerFactory.CreateLogger<GroqLlmClient>());
+
+        Assert.True(client.IsConfigured);
+        Assert.Equal("openai/gpt-oss-120b", client.ConfiguredModel);
     }
 
     public void Dispose()

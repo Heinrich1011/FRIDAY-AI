@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: friday-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Groq__ApiKey
+        sync: false
+      - key: Groq__Model
+        value: openai/gpt-oss-120b
+    disk:
+      name: friday-app-data
+      mountPath: /app/App_Data
+      sizeGB: 1
+

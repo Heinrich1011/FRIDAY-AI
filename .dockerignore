@@ -1,0 +1,37 @@
+# Exclude Git, IDE, and agent tooling directories
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+.agents/
+
+# Exclude local NuGet cache and build outputs
+.packages/
+**/bin/
+**/obj/
+**/*.user
+**/*.suo
+**/*.userosscache
+**/*.sln.docstates
+
+# Exclude local SQLite databases, runtime artifacts, and Data Protection keys
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/App_Data/*.db*
+**/App_Data/DataProtectionKeys/
+**/App_Data/Reports/
+**/App_Data/Exports/
+
+# Exclude all local secrets and environment files
+**/secrets.json
+**/appsettings.Local.json
+**/*.local.json
+**/.env
+**/.env.*
+**/*.pfx
+**/*.key
+**/*.pem
+**/*.log
+

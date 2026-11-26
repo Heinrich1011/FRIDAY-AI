@@ -5,17 +5,33 @@ using Friday.Infrastructure.Services;
 using Friday.Mcp.Client;
 using FRIDAY.Services;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Ensure App_Data, ApprovedDocs sandbox, and DataProtection directories exist
+// Support hosting platforms (such as Render) that inject PORT without ASPNETCORE_URLS
+var configuredUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+var configuredHttpPorts = Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS");
+var platformPort = Environment.GetEnvironmentVariable("PORT");
+if (string.IsNullOrWhiteSpace(configuredUrls)
+    && string.IsNullOrWhiteSpace(configuredHttpPorts)
+    && !args.Any(a => a.StartsWith("--urls", StringComparison.OrdinalIgnoreCase))
+    && int.TryParse(platformPort, out int portNum)
+    && portNum is > 0 and <= 65535)
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{portNum}");
+}
+
+// Ensure App_Data, ApprovedDocs sandbox, DataProtection, and Reports directories exist
 var appDataDir = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 var approvedDocsDir = Path.Combine(appDataDir, "ApprovedDocs");
 var dpKeysDir = Path.Combine(appDataDir, "DataProtectionKeys");
+var reportsDir = Path.Combine(appDataDir, "Reports");
 Directory.CreateDirectory(appDataDir);
 Directory.CreateDirectory(approvedDocsDir);
 Directory.CreateDirectory(dpKeysDir);
+Directory.CreateDirectory(reportsDir);
 
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(dpKeysDir))
@@ -72,9 +88,21 @@ builder.Services.AddFridayMcpModules();
 builder.Services.AddSingleton<McpToolRelevanceSelector>();
 builder.Services.AddScoped<IFridayOrchestrator, FridayOrchestrator>();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // Render's load balancers do not sit on fixed loopback addresses
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "FRIDAY.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
 });
 
 builder.Services.AddControllersWithViews();
@@ -102,6 +130,9 @@ using (var scope = app.Services.CreateScope())
         await db.Database.CanConnectAsync());
 }
 
+// Resolve X-Forwarded-Proto/For from Render's reverse proxy before HTTPS/HSTS/routing
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -122,11 +153,37 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-app.UseHttpsRedirection();
+var effectiveUrls = builder.Configuration["ASPNETCORE_URLS"] ?? configuredUrls ?? string.Empty;
+bool hasHttpsEndpoint = effectiveUrls.Contains("https://", StringComparison.OrdinalIgnoreCase)
+    || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_HTTPS_PORT"))
+    || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_HTTPS_PORTS"));
+if (hasHttpsEndpoint)
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+app.MapGet("/health", async (FridayDbContext db, CancellationToken ct) =>
+{
+    try
+    {
+        bool dbOk = await db.Database.CanConnectAsync(ct);
+        if (!dbOk)
+        {
+            return Results.Json(new { status = "unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+
+        return Results.Ok(new { status = "healthy" });
+    }
+    catch
+    {
+        return Results.Json(new { status = "unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
 app.MapControllerRoute(
     name: "default",
