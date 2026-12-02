@@ -6,19 +6,55 @@
              x:DataType="vm:SettingsViewModel"
              Title="FRIDAY Connection">
 
-    <ScrollView BackgroundColor="{StaticResource FridayBg}">
+    <ScrollView BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}">
         <VerticalStackLayout Padding="14" Spacing="14">
+
+            <!-- Appearance Card -->
+            <Border Style="{StaticResource FridayCard}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Appearance (Dark &amp; Light Mode)" Style="{StaticResource FridayTitle}" FontSize="16" />
+                    <Label Text="{Binding ThemeStatusLabel}" Style="{StaticResource FridaySubtitle}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Text="🌙 Dark Mode"
+                                Command="{Binding SetThemeModeCommand}"
+                                CommandParameter="Dark"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                HeightRequest="42">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsLightMode}" Value="False">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridayAccent}, Dark={StaticResource DarkFridayAccent}}" />
+                                    <Setter Property="TextColor" Value="White" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+
+                        <Button Grid.Column="1"
+                                Text="☀️ Light Mode"
+                                Command="{Binding SetThemeModeCommand}"
+                                CommandParameter="Light"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                HeightRequest="42">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button" Binding="{Binding IsLightMode}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridayAccent}, Dark={StaticResource DarkFridayAccent}}" />
+                                    <Setter Property="TextColor" Value="White" />
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
 
             <Border Style="{StaticResource FridayCard}">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Backend Server URL" Style="{StaticResource FridayTitle}" FontSize="16" />
                     <Label Text="FridayAI.Mobile connects securely to your FRIDAY ASP.NET Core backend. Groq keys, MCP tools, and SQLite records remain strictly on the server."
                            FontSize="12"
-                           TextColor="{StaticResource FridayMuted}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                            LineBreakMode="WordWrap" />
 
-                    <Border BackgroundColor="{StaticResource FridayBg}"
-                            Stroke="{StaticResource FridayBorder}"
+                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+                            Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">
                         <Entry Text="{Binding BackendUrl}"
@@ -26,7 +62,7 @@
                                Keyboard="Url" />
                     </Border>
 
-                    <Label Text="Quick Presets:" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                    <Label Text="Quick Presets:" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                     <FlexLayout Wrap="Wrap" JustifyContent="Start">
                         <Button Text="Render Cloud (friday-ai.onrender.com)"
                                 Command="{Binding ApplyPresetCommand}"
@@ -40,9 +76,9 @@
                                 Margin="0,0,6,6" />
                     </FlexLayout>
 
-                    <Label Text="Optional Mobile API Key (X-Friday-Mobile-Key)" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                    <Border BackgroundColor="{StaticResource FridayBg}"
-                            Stroke="{StaticResource FridayBorder}"
+                    <Label Text="Optional Mobile API Key (X-Friday-Mobile-Key)" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+                            Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">
                         <Entry Text="{Binding MobileApiKey}"
@@ -56,7 +92,7 @@
 
                     <ActivityIndicator IsRunning="{Binding IsTesting}"
                                        IsVisible="{Binding IsTesting}"
-                                       Color="{StaticResource FridayCyanBright}" />
+                                       Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
 
                     <Label Text="{Binding TestResultText}"
                            FontSize="13"
@@ -70,19 +106,18 @@
                     <Label Text="Security &amp; Architecture" Style="{StaticResource FridayTitle}" FontSize="15" />
                     <Label Text="• No Groq API keys, SQLite credentials, or MCP filesystem access are embedded in the APK."
                            FontSize="12"
-                           TextColor="{StaticResource FridayMuted}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                            LineBreakMode="WordWrap" />
                     <Label Text="• All AI routing, web search, tasks, and destructive confirmation checks execute on your FRIDAY backend."
                            FontSize="12"
-                           TextColor="{StaticResource FridayMuted}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                            LineBreakMode="WordWrap" />
                     <Label Text="• Voice Mode keeps hands-free listening active across turns until you explicitly switch it OFF."
                            FontSize="12"
-                           TextColor="{StaticResource FridayMuted}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                            LineBreakMode="WordWrap" />
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
-

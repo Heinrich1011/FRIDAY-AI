@@ -2,7 +2,7 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="FridayAI.Mobile.Views.Controls.OsmMapView">
-    <Grid BackgroundColor="#09111E">
+    <Grid BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#09111E}">
         <WebView x:Name="MapWebView"
                  HorizontalOptions="Fill"
                  VerticalOptions="Fill" />
@@ -13,11 +13,11 @@
                              Spacing="6"
                              InputTransparent="True">
             <ActivityIndicator IsRunning="True"
-                               Color="#22D3EE"
+                               Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                                HeightRequest="24" />
             <Label Text="Initializing OpenStreetMap..."
                    FontSize="11"
-                   TextColor="#94A3B8"
+                   TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                    HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </Grid>

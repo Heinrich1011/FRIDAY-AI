@@ -3,7 +3,62 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- FRIDAY AI Core Palette -->
+    <!-- Dark & Light Adaptive Tokens -->
+    <Color x:Key="DarkFridayBg">#0B1120</Color>
+    <Color x:Key="LightFridayBg">#F4F7FB</Color>
+
+    <Color x:Key="DarkFridaySurface">#111827</Color>
+    <Color x:Key="LightFridaySurface">#FFFFFF</Color>
+
+    <Color x:Key="DarkFridaySurface2">#1E293B</Color>
+    <Color x:Key="LightFridaySurface2">#E9EFF7</Color>
+
+    <Color x:Key="DarkFridayBorder">#2D3B52</Color>
+    <Color x:Key="LightFridayBorder">#CBD5E1</Color>
+
+    <Color x:Key="DarkFridayText">#F1F5F9</Color>
+    <Color x:Key="LightFridayText">#0F172A</Color>
+
+    <Color x:Key="DarkFridayMuted">#94A3B8</Color>
+    <Color x:Key="LightFridayMuted">#475569</Color>
+
+    <Color x:Key="DarkFridayAccent">#6366F1</Color>
+    <Color x:Key="LightFridayAccent">#4F46E5</Color>
+
+    <Color x:Key="DarkFridayCyan">#06B6D4</Color>
+    <Color x:Key="LightFridayCyan">#0891B2</Color>
+
+    <Color x:Key="DarkFridayCyanBright">#22D3EE</Color>
+    <Color x:Key="LightFridayCyanBright">#0369A1</Color>
+
+    <Color x:Key="DarkFridayHudBg">#0F172A</Color>
+    <Color x:Key="LightFridayHudBg">#EFF6FF</Color>
+
+    <Color x:Key="DarkFridayWellBg">#0B1120</Color>
+    <Color x:Key="LightFridayWellBg">#F8FAFC</Color>
+
+    <Color x:Key="DarkFridayErrorBg">#3F151D</Color>
+    <Color x:Key="LightFridayErrorBg">#FEF2F2</Color>
+
+    <Color x:Key="DarkFridayErrorText">#FECACA</Color>
+    <Color x:Key="LightFridayErrorText">#991B1B</Color>
+
+    <Color x:Key="DarkFridayWarnBg">#2A1C0E</Color>
+    <Color x:Key="LightFridayWarnBg">#FFFBEB</Color>
+
+    <Color x:Key="DarkFridayWarnText">#FDE68A</Color>
+    <Color x:Key="LightFridayWarnText">#92400E</Color>
+
+    <Color x:Key="DarkFridayRetryBg">#451A03</Color>
+    <Color x:Key="LightFridayRetryBg">#FEF3C7</Color>
+
+    <Color x:Key="DarkFridayDangerSoftText">#FCA5A5</Color>
+    <Color x:Key="LightFridayDangerSoftText">#B91C1C</Color>
+
+    <Color x:Key="DarkFridayStopSpeakBg">#7F1D1D</Color>
+    <Color x:Key="LightFridayStopSpeakBg">#FEE2E2</Color>
+
+    <!-- Legacy Static Core Keys -->
     <Color x:Key="FridayBg">#0B1120</Color>
     <Color x:Key="FridaySurface">#111827</Color>
     <Color x:Key="FridaySurface2">#1E293B</Color>
@@ -21,16 +76,16 @@
     <Color x:Key="Primary">#0891B2</Color>
     <Color x:Key="PrimaryDark">#22D3EE</Color>
     <Color x:Key="PrimaryDarkText">#0B1120</Color>
-    <Color x:Key="Secondary">#6366F1</Color>
+    <Color x:Key="Secondary">#4F46E5</Color>
     <Color x:Key="SecondaryDarkText">#67E8F9</Color>
     <Color x:Key="Tertiary">#4F46E5</Color>
 
     <Color x:Key="DarkBackground">#0B1120</Color>
     <Color x:Key="LightOnDarkBackground">#F1F5F9</Color>
-    <Color x:Key="LightBackground">#0B1120</Color>
-    <Color x:Key="DarkOnLightBackground">#F1F5F9</Color>
+    <Color x:Key="LightBackground">#F4F7FB</Color>
+    <Color x:Key="DarkOnLightBackground">#0F172A</Color>
 
-    <Color x:Key="LightSecondaryBackground">#111827</Color>
+    <Color x:Key="LightSecondaryBackground">#FFFFFF</Color>
     <Color x:Key="DarkSecondaryBackground">#111827</Color>
 
     <Color x:Key="White">White</Color>

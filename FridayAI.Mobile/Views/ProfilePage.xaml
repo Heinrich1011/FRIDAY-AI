@@ -6,16 +6,16 @@
              x:DataType="vm:ProfileViewModel"
              Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="Auto,*" BackgroundColor="{StaticResource FridayBg}">
+    <Grid RowDefinitions="Auto,*" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}">
 
         <!-- Header -->
-        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{StaticResource FridaySurface}">
+        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="14,12">
                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                     <Label Text="Personal Profile &amp; AI" Style="{StaticResource FridayTitle}" FontSize="19" />
                     <Label Text="{Binding AiRuntimeSummary}"
                            FontSize="11"
-                           TextColor="{StaticResource FridayMuted}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                            LineBreakMode="TailTruncation" />
                 </VerticalStackLayout>
 
@@ -37,7 +37,7 @@
                         MinimumHeightRequest="38"
                         HeightRequest="38" />
             </Grid>
-            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
         </Grid>
 
         <!-- Scrollable Form -->
@@ -46,18 +46,57 @@
 
                 <ActivityIndicator IsRunning="{Binding IsBusy}"
                                    IsVisible="{Binding IsBusy}"
-                                   Color="{StaticResource FridayCyanBright}"
+                                   Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                                    HeightRequest="22" />
 
                 <Border IsVisible="{Binding HasStatusMessage}"
                         Style="{StaticResource FridayCard}"
                         Padding="12,9"
-                        BackgroundColor="#0F1E33"
-                        Stroke="{StaticResource FridayCyan}">
+                        BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayHudBg}, Dark=#0F1E33}"
+                        Stroke="{AppThemeBinding Light={StaticResource LightFridayCyan}, Dark={StaticResource DarkFridayCyan}}">
                     <Label Text="{Binding StatusMessage}"
                            FontSize="12"
                            TextColor="{Binding StatusColor}"
                            LineBreakMode="WordWrap" />
+                </Border>
+
+                <!-- App Theme Mode -->
+                <Border Style="{StaticResource FridayCard}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="APPEARANCE"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="11"
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
+                        <Label Text="{Binding ThemeStatusLabel}" Style="{StaticResource FridaySubtitle}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="🌙 Dark Mode"
+                                    Command="{Binding SetThemeModeCommand}"
+                                    CommandParameter="Dark"
+                                    Style="{StaticResource FridaySecondaryButton}"
+                                    HeightRequest="40">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsLightMode}" Value="False">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridayAccent}, Dark={StaticResource DarkFridayAccent}}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+
+                            <Button Grid.Column="1"
+                                    Text="☀️ Light Mode"
+                                    Command="{Binding SetThemeModeCommand}"
+                                    CommandParameter="Light"
+                                    Style="{StaticResource FridaySecondaryButton}"
+                                    HeightRequest="40">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsLightMode}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridayAccent}, Dark={StaticResource DarkFridayAccent}}" />
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                    </VerticalStackLayout>
                 </Border>
 
                 <!-- Personal Identity Card -->
@@ -66,46 +105,46 @@
                         <Label Text="PERSONAL INFORMATION"
                                FontFamily="OpenSansSemibold"
                                FontSize="11"
-                               TextColor="{StaticResource FridayCyanBright}" />
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
 
-                        <Label Text="Full Name" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                        <Label Text="Full Name" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                             <Entry Text="{Binding FullName}" Placeholder="e.g. Heinrich John Corpuz" />
                         </Border>
 
-                        <Label Text="Preferred Name" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                        <Label Text="Preferred Name" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                             <Entry Text="{Binding PreferredName}" Placeholder="How FRIDAY should address you" />
                         </Border>
 
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                             <VerticalStackLayout Spacing="4">
-                                <Label Text="Birth Date" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                                <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                                <Label Text="Birth Date" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                                <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                                     <Entry Text="{Binding BirthDateText}" Placeholder="YYYY-MM-DD" />
                                 </Border>
                             </VerticalStackLayout>
 
                             <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                <Label Text="Currency Code" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                                <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                                <Label Text="Currency Code" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                                <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                                     <Entry Text="{Binding CurrencyCode}" Placeholder="PHP / USD" MaxLength="10" />
                                 </Border>
                             </VerticalStackLayout>
                         </Grid>
 
-                        <Label Text="Home Location" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                        <Label Text="Home Location" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                             <Entry Text="{Binding Location}" Placeholder="City, Country" />
                         </Border>
 
-                        <Label Text="Occupation" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                        <Label Text="Occupation" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                             <Entry Text="{Binding Occupation}" Placeholder="e.g. Software Developer" />
                         </Border>
 
-                        <Label Text="Education" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                        <Label Text="Education" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,2">
                             <Entry Text="{Binding Education}" Placeholder="Degree / school / certifications" />
                         </Border>
                     </VerticalStackLayout>
@@ -117,34 +156,34 @@
                         <Label Text="CONTEXT FOR FRIDAY ASSISTANT"
                                FontFamily="OpenSansSemibold"
                                FontSize="11"
-                               TextColor="{StaticResource FridayCyanBright}" />
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
 
-                        <Label Text="Skills" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                        <Label Text="Skills" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,4">
                             <Editor Text="{Binding Skills}"
                                     Placeholder="e.g. C#, .NET MAUI, Python, UI Design"
                                     AutoSize="TextChanges"
                                     MinimumHeightRequest="64" />
                         </Border>
 
-                        <Label Text="Interests" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                        <Label Text="Interests" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,4">
                             <Editor Text="{Binding Interests}"
                                     Placeholder="Topics, hobbies, areas of focus"
                                     AutoSize="TextChanges"
                                     MinimumHeightRequest="64" />
                         </Border>
 
-                        <Label Text="Goals" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                        <Label Text="Goals" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,4">
                             <Editor Text="{Binding Goals}"
                                     Placeholder="Your short and long-term priorities"
                                     AutoSize="TextChanges"
                                     MinimumHeightRequest="72" />
                         </Border>
 
-                        <Label Text="Assistant Response Preferences" FontSize="12" TextColor="{StaticResource FridayMuted}" />
-                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                        <Label Text="Assistant Response Preferences" FontSize="12" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeShape="RoundRectangle 10" Padding="10,4">
                             <Editor Text="{Binding Preferences}"
                                     Placeholder="How FRIDAY should format and tailor responses"
                                     AutoSize="TextChanges"
@@ -159,7 +198,7 @@
                         <Label Text="AI PRIVACY PERMISSIONS"
                                FontFamily="OpenSansSemibold"
                                FontSize="11"
-                               TextColor="{StaticResource FridayCyanBright}" />
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
@@ -168,10 +207,10 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding AllowFinanceContextInAi}"
-                                    OnColor="{StaticResource FridayCyan}" />
+                                    OnColor="{AppThemeBinding Light={StaticResource LightFridayCyan}, Dark={StaticResource DarkFridayCyan}}" />
                         </Grid>
 
-                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+                        <BoxView HeightRequest="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
@@ -180,7 +219,7 @@
                             </VerticalStackLayout>
                             <Switch Grid.Column="1"
                                     IsToggled="{Binding AllowHealthContextInAi}"
-                                    OnColor="{StaticResource FridayCyan}" />
+                                    OnColor="{AppThemeBinding Light={StaticResource LightFridayCyan}, Dark={StaticResource DarkFridayCyan}}" />
                         </Grid>
                     </VerticalStackLayout>
                 </Border>
@@ -203,4 +242,3 @@
         </ScrollView>
     </Grid>
 </ContentPage>
-

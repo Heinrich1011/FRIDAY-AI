@@ -22,7 +22,13 @@ public partial class SettingsViewModel : ObservableObject
     public partial string TestResultText { get; set; } = "Configure your FRIDAY backend server URL, then tap Test Connection.";
 
     [ObservableProperty]
-    public partial Color TestResultColor { get; set; } = Color.FromArgb("#94A3B8");
+    public partial Color TestResultColor { get; set; } = MobileThemeColors.TextMuted;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThemeStatusLabel))]
+    public partial bool IsLightMode { get; set; }
+
+    public string ThemeStatusLabel => IsLightMode ? "Active Theme: Light Mode" : "Active Theme: Dark Mode";
 
     public SettingsViewModel(AppSettingsService settings, FridayApiService api, ChatViewModel chatVm)
     {
@@ -32,6 +38,27 @@ public partial class SettingsViewModel : ObservableObject
 
         BackendUrl = _settings.BackendBaseUrl;
         MobileApiKey = _settings.MobileApiKey;
+        IsLightMode = _settings.IsLightMode;
+
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged += (_, e) =>
+                MainThread.BeginInvokeOnMainThread(() => IsLightMode = e.RequestedTheme == AppTheme.Light);
+        }
+    }
+
+    partial void OnIsLightModeChanged(bool value)
+    {
+        if (_settings.IsLightMode != value)
+        {
+            _settings.IsLightMode = value;
+        }
+    }
+
+    [RelayCommand]
+    public void SetThemeMode(string mode)
+    {
+        IsLightMode = string.Equals(mode, AppSettingsService.ThemeLight, StringComparison.OrdinalIgnoreCase);
     }
 
     [RelayCommand]
@@ -49,7 +76,7 @@ public partial class SettingsViewModel : ObservableObject
         if (!AppSettingsService.TryValidateBaseUrl(BackendUrl, out var normalized, out var err))
         {
             TestResultText = err;
-            TestResultColor = Color.FromArgb("#EF4444");
+            TestResultColor = MobileThemeColors.StatusError;
             return;
         }
 
@@ -59,7 +86,7 @@ public partial class SettingsViewModel : ObservableObject
 
         IsTesting = true;
         TestResultText = $"Connecting to {normalized}...";
-        TestResultColor = Color.FromArgb("#38BDF8");
+        TestResultColor = MobileThemeColors.CyanAccent;
 
         try
         {
@@ -69,13 +96,13 @@ public partial class SettingsViewModel : ObservableObject
                 TestResultText =
                     $"Connected! Status: {res.Data.Status} • Groq: {(res.Data.GroqConfigured ? res.Data.GroqModel : "Key missing")} • MCP Tools: {res.Data.McpToolCount}" +
                     (res.Data.RequiresMobileKey ? " • Mobile key required" : "");
-                TestResultColor = Color.FromArgb("#10B981");
+                TestResultColor = MobileThemeColors.StatusSuccess;
                 await _chatVm.RefreshConnectionBadgeAsync();
             }
             else
             {
                 TestResultText = res.ErrorMessage ?? "Could not connect to FRIDAY backend.";
-                TestResultColor = Color.FromArgb("#EF4444");
+                TestResultColor = MobileThemeColors.StatusError;
             }
         }
         finally

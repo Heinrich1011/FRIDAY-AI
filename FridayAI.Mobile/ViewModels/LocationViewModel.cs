@@ -59,6 +59,11 @@ public partial class LocationViewModel : ObservableObject
     {
         _location = location;
         _location.SnapshotChanged += (_, snap) => MainThread.BeginInvokeOnMainThread(() => ApplySnapshot(snap, centerIfNew: true));
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged += (_, _) =>
+                MainThread.BeginInvokeOnMainThread(() => ApplySnapshot(_location.CurrentSnapshot, centerIfNew: false));
+        }
         ApplySnapshot(_location.CurrentSnapshot, centerIfNew: false);
     }
 
@@ -125,15 +130,7 @@ public partial class LocationViewModel : ObservableObject
         LastUpdatedDisplay = snap.LastUpdatedDisplay;
         ErrorMessage = snap.ErrorMessage ?? string.Empty;
 
-        (StatusBadgeBg, StatusBadgeBorder, StatusBadgeTextColor) = snap.State switch
-        {
-            MobileLocationState.Tracking => (Color.FromArgb("#064E3B"), Color.FromArgb("#10B981"), Color.FromArgb("#6EE7B7")),
-            MobileLocationState.Active => (Color.FromArgb("#083344"), Color.FromArgb("#22D3EE"), Color.FromArgb("#67E8F9")),
-            MobileLocationState.Requesting => (Color.FromArgb("#1E1B4B"), Color.FromArgb("#6366F1"), Color.FromArgb("#C7D2FE")),
-            MobileLocationState.Denied or MobileLocationState.Unavailable or MobileLocationState.Error
-                => (Color.FromArgb("#450A0A"), Color.FromArgb("#EF4444"), Color.FromArgb("#FCA5A5")),
-            _ => (Color.FromArgb("#1E293B"), Color.FromArgb("#475569"), Color.FromArgb("#CBD5E1"))
-        };
+        (StatusBadgeBg, StatusBadgeBorder, StatusBadgeTextColor) = MobileThemeColors.LocationBadge(snap.State);
 
         if (snap.HasCoordinates)
         {

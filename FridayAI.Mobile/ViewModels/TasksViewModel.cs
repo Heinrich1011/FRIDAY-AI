@@ -58,14 +58,22 @@ public partial class TasksViewModel : ObservableObject
     public partial bool HasStatusBanner { get; set; }
 
     [ObservableProperty]
-    public partial Color StatusBannerColor { get; set; } = Color.FromArgb("#22D3EE");
+    public partial Color StatusBannerColor { get; set; } = MobileThemeColors.CyanAccent;
 
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
 
+    private bool _lastBannerIsError;
+
     public TasksViewModel(FridayApiService api)
     {
         _api = api;
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged += (_, _) =>
+                MainThread.BeginInvokeOnMainThread(() =>
+                    StatusBannerColor = _lastBannerIsError ? MobileThemeColors.StatusErrorSoft : MobileThemeColors.CyanAccent);
+        }
     }
 
     [RelayCommand]
@@ -80,8 +88,9 @@ public partial class TasksViewModel : ObservableObject
             var res = await _api.GetTasksAsync(SelectedFilter);
             if (!res.Success || res.Data is null)
             {
+                _lastBannerIsError = true;
                 StatusBanner = res.ErrorMessage ?? "Could not load tasks from FRIDAY backend.";
-                StatusBannerColor = Color.FromArgb("#FCA5A5");
+                StatusBannerColor = MobileThemeColors.StatusErrorSoft;
                 HasStatusBanner = true;
                 return;
             }
@@ -119,8 +128,9 @@ public partial class TasksViewModel : ObservableObject
         var title = (NewTaskTitle ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(title))
         {
+            _lastBannerIsError = true;
             StatusBanner = "Enter a task title first.";
-            StatusBannerColor = Color.FromArgb("#FCA5A5");
+            StatusBannerColor = MobileThemeColors.StatusErrorSoft;
             HasStatusBanner = true;
             return;
         }
@@ -143,16 +153,18 @@ public partial class TasksViewModel : ObservableObject
 
             if (!res.Success)
             {
+                _lastBannerIsError = true;
                 StatusBanner = res.ErrorMessage ?? "Failed to create task.";
-                StatusBannerColor = Color.FromArgb("#FCA5A5");
+                StatusBannerColor = MobileThemeColors.StatusErrorSoft;
                 HasStatusBanner = true;
                 return;
             }
 
             NewTaskTitle = string.Empty;
             NewTaskCategory = string.Empty;
+            _lastBannerIsError = false;
             StatusBanner = $"Added \"{title}\" ({SelectedPriority}).";
-            StatusBannerColor = Color.FromArgb("#22D3EE");
+            StatusBannerColor = MobileThemeColors.CyanAccent;
             HasStatusBanner = true;
         }
         finally
@@ -170,8 +182,9 @@ public partial class TasksViewModel : ObservableObject
         var res = await _api.ToggleTaskAsync(task.Id);
         if (!res.Success)
         {
+            _lastBannerIsError = true;
             StatusBanner = res.ErrorMessage ?? "Failed to update task.";
-            StatusBannerColor = Color.FromArgb("#FCA5A5");
+            StatusBannerColor = MobileThemeColors.StatusErrorSoft;
             HasStatusBanner = true;
             return;
         }
@@ -185,8 +198,9 @@ public partial class TasksViewModel : ObservableObject
         var res = await _api.DeleteTaskAsync(task.Id);
         if (!res.Success)
         {
+            _lastBannerIsError = true;
             StatusBanner = res.ErrorMessage ?? "Failed to delete task.";
-            StatusBannerColor = Color.FromArgb("#FCA5A5");
+            StatusBannerColor = MobileThemeColors.StatusErrorSoft;
             HasStatusBanner = true;
             return;
         }

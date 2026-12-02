@@ -59,13 +59,13 @@ public partial class ChatViewModel : ObservableObject
     public partial string VoiceToggleLabel { get; set; } = "OFF";
 
     [ObservableProperty]
-    public partial Color VoiceToggleBgColor { get; set; } = Color.FromArgb("#1E293B");
+    public partial Color VoiceToggleBgColor { get; set; } = MobileThemeColors.VoiceToggleBg(false);
 
     [ObservableProperty]
-    public partial Color VoiceToggleBorderColor { get; set; } = Color.FromArgb("#475569");
+    public partial Color VoiceToggleBorderColor { get; set; } = MobileThemeColors.VoiceToggleBorder(false);
 
     [ObservableProperty]
-    public partial Color VoiceDotColor { get; set; } = Color.FromArgb("#64748B");
+    public partial Color VoiceDotColor { get; set; } = MobileThemeColors.VoiceDot(false);
 
     [ObservableProperty]
     public partial string VoiceStatusBadge { get; set; } = "● VOICE MODE: OFF";
@@ -107,6 +107,12 @@ public partial class ChatViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsLocationTracking { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThemeQuickToggleLabel))]
+    public partial bool IsLightMode { get; set; }
+
+    public string ThemeQuickToggleLabel => IsLightMode ? "🌙 Dark Mode" : "☀️ Light Mode";
+
     public string DockTrackButtonLabel => IsLocationTracking ? "Stop Track" : "Track";
 
     partial void OnIsLocationTrackingChanged(bool value)
@@ -125,11 +131,37 @@ public partial class ChatViewModel : ObservableObject
         _voice = voice;
         _location = location;
 
+        IsLightMode = _settings.IsLightMode;
         _voice.StateChanged += OnVoiceStateChanged;
         _voice.InterimTranscriptChanged += OnVoiceInterimChanged;
         _voice.FinalTranscriptReady += OnVoiceFinalTranscriptAsync;
         _location.SnapshotChanged += OnLocationSnapshotChanged;
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged += (_, e) =>
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    IsLightMode = e.RequestedTheme == AppTheme.Light;
+                    RefreshDynamicThemeColors();
+                });
+        }
         ApplyLocationSnapshot(_location.CurrentSnapshot);
+    }
+
+    [RelayCommand]
+    public void ToggleThemeMode()
+    {
+        var next = !_settings.IsLightMode;
+        _settings.IsLightMode = next;
+        IsLightMode = next;
+        RefreshDynamicThemeColors();
+    }
+
+    private void RefreshDynamicThemeColors()
+    {
+        VoiceToggleBgColor = MobileThemeColors.VoiceToggleBg(_voice.IsEnabled);
+        VoiceToggleBorderColor = MobileThemeColors.VoiceToggleBorder(_voice.IsEnabled);
+        VoiceDotColor = MobileThemeColors.VoiceDot(_voice.IsEnabled);
     }
 
     public async Task InitializeAsync()
@@ -492,9 +524,7 @@ public partial class ChatViewModel : ObservableObject
             VoiceState = args.State;
             IsVoiceModeEnabled = _voice.IsEnabled;
             VoiceToggleLabel = _voice.IsEnabled ? "ON" : "OFF";
-            VoiceToggleBgColor = _voice.IsEnabled ? Color.FromArgb("#083344") : Color.FromArgb("#1E293B");
-            VoiceToggleBorderColor = _voice.IsEnabled ? Color.FromArgb("#22D3EE") : Color.FromArgb("#475569");
-            VoiceDotColor = _voice.IsEnabled ? Color.FromArgb("#22D3EE") : Color.FromArgb("#64748B");
+            RefreshDynamicThemeColors();
 
             VoiceStatusBadge = args.BadgeText;
             VoiceStatusText = args.StatusText;

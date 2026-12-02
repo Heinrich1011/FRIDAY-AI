@@ -6,6 +6,13 @@ namespace FridayAI.Mobile.ViewModels;
 public partial class ProfileViewModel : ObservableObject
 {
     private readonly FridayApiService _api;
+    private readonly AppSettingsService _settings;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThemeStatusLabel))]
+    public partial bool IsLightMode { get; set; }
+
+    public string ThemeStatusLabel => IsLightMode ? "Active Theme: Light Mode" : "Active Theme: Dark Mode";
 
     [ObservableProperty]
     public partial string FullName { get; set; } = string.Empty;
@@ -61,9 +68,31 @@ public partial class ProfileViewModel : ObservableObject
 
     public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
 
-    public ProfileViewModel(FridayApiService api)
+    public ProfileViewModel(FridayApiService api, AppSettingsService settings)
     {
         _api = api;
+        _settings = settings;
+        IsLightMode = _settings.IsLightMode;
+
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged += (_, e) =>
+                MainThread.BeginInvokeOnMainThread(() => IsLightMode = e.RequestedTheme == AppTheme.Light);
+        }
+    }
+
+    partial void OnIsLightModeChanged(bool value)
+    {
+        if (_settings.IsLightMode != value)
+        {
+            _settings.IsLightMode = value;
+        }
+    }
+
+    [RelayCommand]
+    public void SetThemeMode(string mode)
+    {
+        IsLightMode = string.Equals(mode, AppSettingsService.ThemeLight, StringComparison.OrdinalIgnoreCase);
     }
 
     [RelayCommand]
@@ -83,7 +112,7 @@ public partial class ProfileViewModel : ObservableObject
             }
             else
             {
-                StatusColor = Color.FromArgb("#FCA5A5");
+                StatusColor = MobileThemeColors.StatusErrorSoft;
                 StatusMessage = res.ErrorMessage ?? "Could not load personal info from FRIDAY server.";
             }
         }
@@ -102,7 +131,7 @@ public partial class ProfileViewModel : ObservableObject
         if (!string.IsNullOrEmpty(birthTrimmed)
             && !DateOnly.TryParseExact(birthTrimmed, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
         {
-            StatusColor = Color.FromArgb("#FDE68A");
+            StatusColor = MobileThemeColors.StatusWarning;
             StatusMessage = "Birth date must use YYYY-MM-DD format (or leave blank).";
             return;
         }
@@ -133,12 +162,12 @@ public partial class ProfileViewModel : ObservableObject
             if (res.Success && res.Data is not null)
             {
                 ApplyDto(res.Data);
-                StatusColor = Color.FromArgb("#6EE7B7");
+                StatusColor = MobileThemeColors.StatusSuccess;
                 StatusMessage = "Personal profile saved and synced for FRIDAY AI context.";
             }
             else
             {
-                StatusColor = Color.FromArgb("#FCA5A5");
+                StatusColor = MobileThemeColors.StatusErrorSoft;
                 StatusMessage = res.ErrorMessage ?? "Could not save profile to FRIDAY server.";
             }
         }

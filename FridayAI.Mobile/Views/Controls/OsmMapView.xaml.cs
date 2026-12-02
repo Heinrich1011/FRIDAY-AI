@@ -15,11 +15,35 @@ public partial class OsmMapView : ContentView
         InitializeComponent();
         MapWebView.Navigated += OnMapWebViewNavigated;
         Loaded += OnControlLoaded;
+        Unloaded += OnControlUnloaded;
+    }
+
+    private void OnControlUnloaded(object? sender, EventArgs e)
+    {
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged -= OnRequestedThemeChanged;
+        }
+    }
+
+    private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs e)
+    {
+        ApplyMapTheme(e.RequestedTheme == AppTheme.Light);
     }
 
     private async void OnControlLoaded(object? sender, EventArgs e)
     {
-        if (_initialized) return;
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged -= OnRequestedThemeChanged;
+            Application.Current.RequestedThemeChanged += OnRequestedThemeChanged;
+        }
+
+        if (_initialized)
+        {
+            ApplyMapTheme(MobileThemeColors.IsLight);
+            return;
+        }
         _initialized = true;
 
         try
@@ -41,6 +65,7 @@ public partial class OsmMapView : ContentView
     {
         _isReady = true;
         LoadingOverlay.IsVisible = false;
+        ApplyMapTheme(MobileThemeColors.IsLight);
 
         if (!string.IsNullOrEmpty(_pendingJs))
         {
@@ -48,6 +73,12 @@ public partial class OsmMapView : ContentView
             _pendingJs = null;
             await ExecuteJsSafeAsync(js);
         }
+    }
+
+    public void ApplyMapTheme(bool isLight)
+    {
+        var flag = isLight ? "true" : "false";
+        QueueOrRunJs($"window.fridayMapSetTheme && window.fridayMapSetTheme({flag});");
     }
 
     public void UpdateLocation(double latitude, double longitude, double? accuracyMeters, bool isTracking, bool centerMap)
@@ -124,6 +155,21 @@ html, body, #map {
 }
 .leaflet-tile-pane {
     filter: brightness(0.86) contrast(1.06) saturate(0.9);
+}
+body.light-map,
+body.light-map #map,
+body.light-map .leaflet-container {
+    background: #e2e8f0;
+}
+body.light-map .leaflet-tile-pane {
+    filter: none;
+}
+body.light-map .leaflet-control-attribution {
+    background: rgba(255, 255, 255, 0.9) !important;
+    color: #475569 !important;
+}
+body.light-map .leaflet-control-attribution a {
+    color: #0369a1 !important;
 }
 .leaflet-control-attribution {
     background: rgba(15, 23, 42, 0.85) !important;
@@ -218,6 +264,14 @@ html, body, #map {
 
     window.fridayMapResize = function() {
         setTimeout(function() { map.invalidateSize(true); }, 60);
+    };
+
+    window.fridayMapSetTheme = function(isLight) {
+        if (isLight) {
+            document.body.classList.add('light-map');
+        } else {
+            document.body.classList.remove('light-map');
+        }
     };
 })();
 </script>

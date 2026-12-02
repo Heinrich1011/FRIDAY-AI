@@ -11,15 +11,15 @@
              x:Name="RootChatPage"
              Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" BackgroundColor="{StaticResource FridayBg}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}">
 
         <!-- Top Mobile HUD Bar -->
-        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{StaticResource FridaySurface}">
+        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}">
             <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="6" Padding="10,10">
                 <Border WidthRequest="34"
                         HeightRequest="34"
                         StrokeShape="RoundRectangle 17"
-                        Stroke="{StaticResource FridayCyanBright}"
+                        Stroke="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                         StrokeThickness="1.2"
                         BackgroundColor="#01040C"
                         VerticalOptions="Center">
@@ -33,7 +33,7 @@
                     <Label Text="{Binding SessionTitle}"
                            FontFamily="OpenSansSemibold"
                            FontSize="14"
-                           TextColor="{StaticResource FridayText}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
                            LineBreakMode="TailTruncation"
                            MaxLines="1" />
                     <HorizontalStackLayout Spacing="5">
@@ -45,7 +45,7 @@
                                 BackgroundColor="{Binding BackendStatusColor}" />
                         <Label Text="{Binding BackendStatusLabel}"
                                FontSize="11"
-                               TextColor="{StaticResource FridayMuted}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                                LineBreakMode="TailTruncation" />
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
@@ -72,7 +72,7 @@
                         BackgroundColor="{Binding VoiceToggleBgColor}"
                         BorderColor="{Binding VoiceToggleBorderColor}"
                         BorderWidth="1"
-                        TextColor="{StaticResource FridayText}"
+                        TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
                         FontFamily="OpenSansSemibold"
                         FontSize="11"
                         CornerRadius="18"
@@ -93,7 +93,7 @@
                         VerticalOptions="Center"
                         SemanticProperties.Description="Start new conversation" />
 
-                <!-- Open Server & API Settings -->
+                <!-- Open Server, Theme & API Settings -->
                 <Button Grid.Column="5"
                         Command="{Binding OpenSettingsCommand}"
                         Text="{x:Static f:FluentUI.settings_24_regular}"
@@ -106,9 +106,9 @@
                         MinimumHeightRequest="38"
                         HeightRequest="38"
                         VerticalOptions="Center"
-                        SemanticProperties.Description="Open FRIDAY Server Settings" />
+                        SemanticProperties.Description="Open FRIDAY Server and Theme Settings" />
             </Grid>
-            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
         </Grid>
 
         <!-- Persistent Voice Mode HUD -->
@@ -116,8 +116,8 @@
                 IsVisible="{Binding IsVoiceHudVisible}"
                 Margin="10,8,10,0"
                 Style="{StaticResource FridayCard}"
-                Stroke="{StaticResource FridayCyan}"
-                BackgroundColor="#0F172A">
+                Stroke="{AppThemeBinding Light={StaticResource LightFridayCyan}, Dark={StaticResource DarkFridayCyan}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayHudBg}, Dark={StaticResource DarkFridayHudBg}}">
             <VerticalStackLayout Spacing="8">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <!-- Animated Voice Orb -->
@@ -133,7 +133,7 @@
                                 HeightRequest="34"
                                 StrokeShape="RoundRectangle 17"
                                 StrokeThickness="1"
-                                Stroke="{StaticResource FridayCyanBright}"
+                                Stroke="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                                 BackgroundColor="#01040C"
                                 HorizontalOptions="Center"
                                 VerticalOptions="Center">
@@ -145,34 +145,34 @@
                         <Label Text="{Binding VoiceStatusBadge}"
                                FontFamily="OpenSansSemibold"
                                FontSize="13"
-                               TextColor="{StaticResource FridayCyanBright}" />
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
                         <Label Text="{Binding VoiceStatusText}"
                                FontSize="12"
-                               TextColor="{StaticResource FridayMuted}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                                LineBreakMode="WordWrap" />
                     </VerticalStackLayout>
                 </Grid>
 
                 <!-- Heard Transcript Strip -->
-                <Border BackgroundColor="#0B1120"
-                        Stroke="{StaticResource FridayBorder}"
+                <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+                        Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                         StrokeShape="RoundRectangle 8"
                         Padding="8,6">
                     <Label Text="{Binding HeardTranscript, StringFormat='HEARD: {0}'}"
                            FontSize="12"
-                           TextColor="{StaticResource FridayText}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
                            LineBreakMode="WordWrap" />
                 </Border>
 
                 <!-- Error Banner if Microphone / Recognition Fails -->
                 <Border IsVisible="{Binding HasVoiceError}"
-                        BackgroundColor="#3F151D"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayErrorBg}, Dark={StaticResource DarkFridayErrorBg}}"
                         Stroke="{StaticResource FridayDanger}"
                         StrokeShape="RoundRectangle 8"
                         Padding="8,6">
                     <Label Text="{Binding VoiceErrorText}"
                            FontSize="12"
-                           TextColor="#FECACA"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayErrorText}, Dark={StaticResource DarkFridayErrorText}}"
                            LineBreakMode="WordWrap" />
                 </Border>
 
@@ -181,10 +181,10 @@
                     <Button IsVisible="{Binding IsSpeaking}"
                             Command="{Binding StopSpeakingCommand}"
                             Text="■ Stop Speaking"
-                            BackgroundColor="#7F1D1D"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayStopSpeakBg}, Dark={StaticResource DarkFridayStopSpeakBg}}"
                             BorderColor="{StaticResource FridayDanger}"
                             BorderWidth="1"
-                            TextColor="#FECACA"
+                            TextColor="{AppThemeBinding Light={StaticResource LightFridayErrorText}, Dark={StaticResource DarkFridayErrorText}}"
                             FontSize="12"
                             CornerRadius="8"
                             Padding="10,6"
@@ -214,10 +214,10 @@
                     <Button IsVisible="{Binding ShowRetryMic}"
                             Command="{Binding RetryMicCommand}"
                             Text="Retry Mic"
-                            BackgroundColor="#451A03"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayRetryBg}, Dark={StaticResource DarkFridayRetryBg}}"
                             BorderColor="{StaticResource FridayWarning}"
                             BorderWidth="1"
-                            TextColor="#FDE68A"
+                            TextColor="{AppThemeBinding Light={StaticResource LightFridayWarnText}, Dark={StaticResource DarkFridayWarnText}}"
                             FontSize="12"
                             CornerRadius="8"
                             Padding="10,6"
@@ -230,7 +230,7 @@
                             BackgroundColor="Transparent"
                             BorderColor="{StaticResource FridayDanger}"
                             BorderWidth="1"
-                            TextColor="#FCA5A5"
+                            TextColor="{AppThemeBinding Light={StaticResource LightFridayDangerSoftText}, Dark={StaticResource DarkFridayDangerSoftText}}"
                             FontSize="12"
                             CornerRadius="8"
                             Padding="10,6"
@@ -246,8 +246,8 @@
                 IsVisible="{Binding IsMapDockVisible}"
                 Margin="10,8,10,0"
                 Style="{StaticResource FridayCard}"
-                Stroke="{StaticResource FridayCyan}"
-                BackgroundColor="#0F172A"
+                Stroke="{AppThemeBinding Light={StaticResource LightFridayCyan}, Dark={StaticResource DarkFridayCyan}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayHudBg}, Dark={StaticResource DarkFridayHudBg}}"
                 Padding="10">
             <VerticalStackLayout Spacing="8">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
@@ -255,10 +255,10 @@
                         <Label Text="{Binding LocationStateBadge}"
                                FontFamily="OpenSansSemibold"
                                FontSize="11"
-                               TextColor="{StaticResource FridayCyanBright}" />
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
                         <Label Text="{Binding LocationCoordsSummary}"
                                FontSize="11"
-                               TextColor="{StaticResource FridayMuted}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                                LineBreakMode="TailTruncation" />
                     </VerticalStackLayout>
 
@@ -282,10 +282,10 @@
                 </Grid>
 
                 <Border HeightRequest="190"
-                        Stroke="{StaticResource FridayBorder}"
+                        Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 10"
-                        BackgroundColor="#070D19"
+                        BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#070D19}"
                         Padding="0">
                     <controls:OsmMapView x:Name="InlineChatMap"
                                          HorizontalOptions="Fill"
@@ -327,11 +327,11 @@
 
             <!-- Welcome Empty State -->
             <ScrollView IsVisible="{Binding IsEmptyState}">
-                <VerticalStackLayout Padding="8,16" Spacing="12" VerticalOptions="Center">
+                <VerticalStackLayout Padding="8,14" Spacing="12" VerticalOptions="Center">
                     <Border WidthRequest="84"
                             HeightRequest="84"
                             StrokeShape="RoundRectangle 42"
-                            Stroke="{StaticResource FridayCyanBright}"
+                            Stroke="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                             StrokeThickness="2"
                             BackgroundColor="#01040C"
                             HorizontalOptions="Center">
@@ -341,16 +341,26 @@
                     <Label Text="Hello. I'm FRIDAY."
                            FontFamily="OpenSansSemibold"
                            FontSize="22"
-                           TextColor="{StaticResource FridayText}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
                            HorizontalTextAlignment="Center" />
 
                     <Label Text="Ask anything naturally — tasks, schedule, general knowledge, live web updates, or toggle VOICE: ON above for hands-free conversation."
                            FontSize="13"
-                           TextColor="{StaticResource FridayMuted}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                            HorizontalTextAlignment="Center"
                            LineBreakMode="WordWrap" />
 
-                    <VerticalStackLayout Spacing="8" Margin="0,6,0,0">
+                    <Button Text="{Binding ThemeQuickToggleLabel}"
+                            Command="{Binding ToggleThemeModeCommand}"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            HorizontalOptions="Center"
+                            CornerRadius="18"
+                            Padding="16,6"
+                            HeightRequest="36"
+                            MinimumHeightRequest="36"
+                            FontSize="12" />
+
+                    <VerticalStackLayout Spacing="8" Margin="0,4,0,0">
                         <Button Text="What tasks do I have today?"
                                 Command="{Binding SendSuggestedPromptCommand}"
                                 CommandParameter="What tasks do I have today?"
@@ -390,8 +400,8 @@
                             <Border IsVisible="{Binding IsUser}"
                                     HorizontalOptions="End"
                                     MaximumWidthRequest="310"
-                                    BackgroundColor="#312E81"
-                                    Stroke="#4F46E5"
+                                    BackgroundColor="{AppThemeBinding Light=#4F46E5, Dark=#312E81}"
+                                    Stroke="{AppThemeBinding Light=#4338CA, Dark=#4F46E5}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 16,16,4,16"
                                     Padding="12,9">
@@ -402,7 +412,7 @@
                                            LineBreakMode="WordWrap" />
                                     <Label Text="{Binding TimestampText}"
                                            FontSize="10"
-                                           TextColor="#C7D2FE"
+                                           TextColor="#E0E7FF"
                                            HorizontalTextAlignment="End" />
                                 </VerticalStackLayout>
                             </Border>
@@ -411,8 +421,8 @@
                             <Border IsVisible="{Binding IsAssistant}"
                                     HorizontalOptions="Fill"
                                     Margin="0,0,16,0"
-                                    BackgroundColor="{StaticResource FridaySurface}"
-                                    Stroke="{StaticResource FridayBorder}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}"
+                                    Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 16,16,16,4"
                                     Padding="12,10">
@@ -421,13 +431,13 @@
                                            Text="{Binding ActivitySummaryText}"
                                            FontSize="11"
                                            FontFamily="OpenSansSemibold"
-                                           TextColor="{StaticResource FridayCyanBright}"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                                            LineBreakMode="WordWrap" />
 
                                     <Label IsVisible="{Binding HasText}"
                                            Text="{Binding Text}"
                                            FontSize="14"
-                                           TextColor="{StaticResource FridayText}"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
                                            LineBreakMode="WordWrap" />
 
                                     <!-- Native Aligned Horizontally-Scrollable Data Tables -->
@@ -443,14 +453,14 @@
 
                                     <!-- Pending Destructive Confirmation Card -->
                                     <Border IsVisible="{Binding HasPendingConfirmation}"
-                                            BackgroundColor="#2A1C0E"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWarnBg}, Dark={StaticResource DarkFridayWarnBg}}"
                                             Stroke="{StaticResource FridayWarning}"
                                             StrokeShape="RoundRectangle 10"
                                             Padding="10,8">
                                         <VerticalStackLayout Spacing="6">
                                             <Label Text="{Binding PendingConfirmation.PromptMessage}"
                                                    FontSize="12"
-                                                   TextColor="#FDE68A"
+                                                   TextColor="{AppThemeBinding Light={StaticResource LightFridayWarnText}, Dark={StaticResource DarkFridayWarnText}}"
                                                    LineBreakMode="WordWrap" />
                                             <HorizontalStackLayout Spacing="8">
                                                 <Button Text="Confirm"
@@ -477,7 +487,7 @@
 
                                     <Label Text="{Binding TimestampText}"
                                            FontSize="10"
-                                           TextColor="{StaticResource FridayMuted}" />
+                                           TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                                 </VerticalStackLayout>
                             </Border>
                         </Grid>
@@ -487,16 +497,16 @@
         </Grid>
 
         <!-- Busy Indicator + Bottom Touch Composer -->
-        <VerticalStackLayout Grid.Row="4" Spacing="4" BackgroundColor="{StaticResource FridaySurface}">
+        <VerticalStackLayout Grid.Row="4" Spacing="4" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}">
             <ActivityIndicator IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"
                                HeightRequest="20"
-                               Color="{StaticResource FridayCyanBright}"
+                               Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                                Margin="0,4,0,0" />
 
             <Border Margin="10,6,10,10"
-                    BackgroundColor="{StaticResource FridayBg}"
-                    Stroke="{StaticResource FridayBorder}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+                    Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                     StrokeShape="RoundRectangle 16"
                     Padding="10,6">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

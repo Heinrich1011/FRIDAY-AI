@@ -5,6 +5,10 @@ public sealed class AppSettingsService
     private const string BaseUrlKey = "friday_backend_base_url";
     private const string MobileApiKeyKey = "friday_mobile_api_key";
     private const string ActiveSessionKey = "friday_active_session_id";
+    private const string ThemeKey = "friday_app_theme";
+
+    public const string ThemeDark = "Dark";
+    public const string ThemeLight = "Light";
 
     public const string DefaultCloudUrl = "https://friday-ai.onrender.com";
     public const string DefaultEmulatorUrl = "http://10.0.2.2:5200";
@@ -37,6 +41,28 @@ public sealed class AppSettingsService
     {
         get => Preferences.Default.Get(MobileApiKeyKey, string.Empty);
         set => Preferences.Default.Set(MobileApiKeyKey, value?.Trim() ?? string.Empty);
+    }
+
+    public bool IsLightMode
+    {
+        get => ReadSavedIsLightMode();
+        set
+        {
+            Preferences.Default.Set(ThemeKey, value ? ThemeLight : ThemeDark);
+            ApplyThemeToApp(value);
+        }
+    }
+
+    public static bool ReadSavedIsLightMode()
+    {
+        var saved = Preferences.Default.Get(ThemeKey, ThemeDark);
+        return string.Equals(saved, ThemeLight, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static void ApplyThemeToApp(bool isLight)
+    {
+        if (Application.Current is null) return;
+        Application.Current.UserAppTheme = isLight ? AppTheme.Light : AppTheme.Dark;
     }
 
     public Guid? ActiveSessionId

@@ -7,14 +7,14 @@
              x:DataType="vm:LocationViewModel"
              Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="Auto,*,Auto" BackgroundColor="{StaticResource FridayBg}">
+    <Grid RowDefinitions="Auto,*,Auto" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}">
 
         <!-- Top Location HUD Header -->
-        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{StaticResource FridaySurface}">
+        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="14,12">
                 <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                     <Label Text="FRIDAY LOCATION" Style="{StaticResource FridayTitle}" FontSize="18" />
-                    <Label Text="{Binding StateLabel}" FontSize="11" TextColor="{StaticResource FridayMuted}" />
+                    <Label Text="{Binding StateLabel}" FontSize="11" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                 </VerticalStackLayout>
 
                 <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
@@ -28,28 +28,28 @@
                                FontSize="10"
                                TextColor="{Binding StatusBadgeTextColor}" />
                     </Border>
-                    <Border BackgroundColor="#0B1120"
-                            Stroke="{StaticResource FridayBorder}"
+                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+                            Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 12"
                             Padding="9,4">
                         <Label Text="{Binding TrackingPillText}"
                                FontFamily="OpenSansSemibold"
                                FontSize="10"
-                               TextColor="{StaticResource FridayCyanBright}" />
+                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
                     </Border>
                 </HorizontalStackLayout>
             </Grid>
-            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
         </Grid>
 
         <!-- Live OpenStreetMap Viewport -->
         <Border Grid.Row="1"
                 Margin="12,10,12,8"
-                Stroke="{StaticResource FridayBorder}"
+                Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
                 StrokeThickness="1"
                 StrokeShape="RoundRectangle 14"
-                BackgroundColor="#070D19"
+                BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#070D19}"
                 Padding="0">
             <controls:OsmMapView x:Name="LocationMap"
                                  HorizontalOptions="Fill"
@@ -61,17 +61,17 @@
 
             <ActivityIndicator IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"
-                               Color="{StaticResource FridayCyanBright}"
+                               Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                                HeightRequest="18" />
 
             <Border IsVisible="{Binding HasError}"
-                    BackgroundColor="#3F151D"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayErrorBg}, Dark={StaticResource DarkFridayErrorBg}}"
                     Stroke="{StaticResource FridayDanger}"
                     StrokeShape="RoundRectangle 10"
                     Padding="10,7">
                 <Label Text="{Binding ErrorMessage}"
                        FontSize="12"
-                       TextColor="#FECACA"
+                       TextColor="{AppThemeBinding Light={StaticResource LightFridayErrorText}, Dark={StaticResource DarkFridayErrorText}}"
                        LineBreakMode="WordWrap" />
             </Border>
 
@@ -79,29 +79,29 @@
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                 <Border Style="{StaticResource FridayCard}" Padding="10,8">
                     <VerticalStackLayout Spacing="1">
-                        <Label Text="LATITUDE" FontSize="10" TextColor="{StaticResource FridayMuted}" />
-                        <Label Text="{Binding LatitudeDisplay}" FontFamily="OpenSansSemibold" FontSize="14" TextColor="{StaticResource FridayCyanBright}" />
+                        <Label Text="LATITUDE" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Label Text="{Binding LatitudeDisplay}" FontFamily="OpenSansSemibold" FontSize="14" TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Grid.Column="1" Style="{StaticResource FridayCard}" Padding="10,8">
                     <VerticalStackLayout Spacing="1">
-                        <Label Text="LONGITUDE" FontSize="10" TextColor="{StaticResource FridayMuted}" />
-                        <Label Text="{Binding LongitudeDisplay}" FontFamily="OpenSansSemibold" FontSize="14" TextColor="{StaticResource FridayCyanBright}" />
+                        <Label Text="LONGITUDE" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Label Text="{Binding LongitudeDisplay}" FontFamily="OpenSansSemibold" FontSize="14" TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Grid.Row="1" Style="{StaticResource FridayCard}" Padding="10,8">
                     <VerticalStackLayout Spacing="1">
-                        <Label Text="ACCURACY" FontSize="10" TextColor="{StaticResource FridayMuted}" />
-                        <Label Text="{Binding AccuracyDisplay}" FontFamily="OpenSansSemibold" FontSize="13" TextColor="{StaticResource FridayText}" />
+                        <Label Text="ACCURACY" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Label Text="{Binding AccuracyDisplay}" FontFamily="OpenSansSemibold" FontSize="13" TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource FridayCard}" Padding="10,8">
                     <VerticalStackLayout Spacing="1">
-                        <Label Text="LAST UPDATED" FontSize="10" TextColor="{StaticResource FridayMuted}" />
-                        <Label Text="{Binding LastUpdatedDisplay}" FontFamily="OpenSansSemibold" FontSize="13" TextColor="{StaticResource FridayText}" />
+                        <Label Text="LAST UPDATED" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                        <Label Text="{Binding LastUpdatedDisplay}" FontFamily="OpenSansSemibold" FontSize="13" TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
                     </VerticalStackLayout>
                 </Border>
             </Grid>
@@ -117,7 +117,7 @@
                 <Button Grid.Column="1"
                         Text="START TRACKING"
                         Command="{Binding StartTrackingCommand}"
-                        BackgroundColor="#065F46"
+                        BackgroundColor="#059669"
                         BorderColor="#10B981"
                         BorderWidth="1"
                         TextColor="White"
@@ -146,10 +146,9 @@
 
             <Label Text="Privacy: GPS coordinates stay strictly on your Android device via OpenStreetMap and are never saved to SQLite or sent to AI servers."
                    FontSize="10"
-                   TextColor="{StaticResource FridayMuted}"
+                   TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                    HorizontalTextAlignment="Center"
                    LineBreakMode="WordWrap" />
         </VerticalStackLayout>
     </Grid>
 </ContentPage>
-

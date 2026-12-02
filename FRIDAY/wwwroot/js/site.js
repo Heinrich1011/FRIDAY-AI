@@ -8,6 +8,53 @@
     const tzOffsetEastMinutes = -new Date().getTimezoneOffset();
     document.cookie = `friday_tz_offset=${tzOffsetEastMinutes}; path=/; SameSite=Lax`;
 
+    // Global Dark / Light Theme controller
+    function getActiveTheme() {
+        return document.documentElement.getAttribute("data-friday-theme") === "light" ? "light" : "dark";
+    }
+
+    function syncThemeButtonUi(theme) {
+        const btn = document.getElementById("globalThemeToggleBtn");
+        const icon = document.getElementById("globalThemeIcon");
+        const label = document.getElementById("globalThemeLabel");
+        const isLight = theme === "light";
+
+        if (icon) icon.textContent = isLight ? "🌙" : "☀️";
+        if (label) label.textContent = isLight ? "Dark" : "Light";
+        if (btn) {
+            btn.setAttribute("aria-pressed", String(isLight));
+            btn.setAttribute("aria-label", isLight ? "Switch to Dark Mode" : "Switch to Light Mode");
+            btn.setAttribute("title", isLight ? "Switch to Dark Mode" : "Switch to Light Mode");
+        }
+    }
+
+    function applyFridayTheme(theme) {
+        const normalized = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-friday-theme", normalized);
+        document.documentElement.setAttribute("data-bs-theme", normalized);
+        try {
+            localStorage.setItem("friday_theme", normalized);
+        } catch {}
+        syncThemeButtonUi(normalized);
+        window.dispatchEvent(new CustomEvent("friday:themechange", { detail: { theme: normalized } }));
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        syncThemeButtonUi(getActiveTheme());
+        const btn = document.getElementById("globalThemeToggleBtn");
+        if (btn) {
+            btn.addEventListener("click", function () {
+                const nextTheme = getActiveTheme() === "light" ? "dark" : "light";
+                applyFridayTheme(nextTheme);
+            });
+        }
+    });
+
+    window.fridayTheme = {
+        get: getActiveTheme,
+        set: applyFridayTheme
+    };
+
     function escapeHtml(raw) {
         if (raw === null || raw === undefined) return "";
         return String(raw)
@@ -244,6 +291,11 @@
                 };
             });
 
+            const isLightTheme = getActiveTheme() === "light";
+            const legendColor = isLightTheme ? "#1e293b" : "#cbd5e1";
+            const tickColor = isLightTheme ? "#475569" : "#94a3b8";
+            const gridColor = isLightTheme ? "rgba(15,23,42,0.1)" : "rgba(148,163,184,0.1)";
+
             new window.Chart(canvasEl, {
                 type: chartJsType,
                 data: {
@@ -256,7 +308,7 @@
                     plugins: {
                         legend: {
                             display: config.legend !== false,
-                            labels: { color: "#cbd5e1" }
+                            labels: { color: legendColor }
                         },
                         title: {
                             display: false
@@ -265,16 +317,16 @@
                     scales: (chartJsType === "pie" || chartJsType === "doughnut") ? {} : {
                         x: {
                             stacked: stacked,
-                            ticks: { color: "#94a3b8" },
-                            grid: { color: "rgba(148,163,184,0.1)" },
-                            title: { display: Boolean(config.xAxisLabel), text: config.xAxisLabel || "", color: "#94a3b8" }
+                            ticks: { color: tickColor },
+                            grid: { color: gridColor },
+                            title: { display: Boolean(config.xAxisLabel), text: config.xAxisLabel || "", color: tickColor }
                         },
                         y: {
                             stacked: stacked,
                             beginAtZero: true,
-                            ticks: { color: "#94a3b8" },
-                            grid: { color: "rgba(148,163,184,0.1)" },
-                            title: { display: Boolean(config.yAxisLabel), text: config.yAxisLabel || "", color: "#94a3b8" }
+                            ticks: { color: tickColor },
+                            grid: { color: gridColor },
+                            title: { display: Boolean(config.yAxisLabel), text: config.yAxisLabel || "", color: tickColor }
                         }
                     }
                 }
@@ -315,7 +367,7 @@
             ctx.fillStyle = palette[i % palette.length];
             ctx.fillRect(x, y, bw, barH);
 
-            ctx.fillStyle = "#cbd5e1";
+            ctx.fillStyle = getActiveTheme() === "light" ? "#334155" : "#cbd5e1";
             ctx.font = "11px sans-serif";
             ctx.fillText(String(labels[i] || "").substring(0, 10), x, h - pad + 15);
             ctx.fillText(String(val), x, y - 5);

@@ -8,67 +8,67 @@
     <FontImageSource x:Key="IconChat"
                      Glyph="{x:Static f:FluentUI.chat_24_regular}"
                      FontFamily="{x:Static f:FluentUI.FontFamily}"
-                     Color="{StaticResource FridayCyanBright}"
+                     Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                      Size="22" />
 
     <FontImageSource x:Key="IconTasks"
                      Glyph="{x:Static f:FluentUI.checkbox_checked_24_regular}"
                      FontFamily="{x:Static f:FluentUI.FontFamily}"
-                     Color="{StaticResource FridayCyanBright}"
+                     Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                      Size="22" />
 
     <FontImageSource x:Key="IconHistory"
                      Glyph="{x:Static f:FluentUI.history_24_regular}"
                      FontFamily="{x:Static f:FluentUI.FontFamily}"
-                     Color="{StaticResource FridayCyanBright}"
+                     Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                      Size="22" />
 
     <FontImageSource x:Key="IconSettings"
                      Glyph="{x:Static f:FluentUI.settings_24_regular}"
                      FontFamily="{x:Static f:FluentUI.FontFamily}"
-                     Color="{StaticResource FridayCyanBright}"
+                     Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                      Size="22" />
 
     <FontImageSource x:Key="IconMap"
                      Glyph="{x:Static f:FluentUI.location_24_regular}"
                      FontFamily="{x:Static f:FluentUI.FontFamily}"
-                     Color="{StaticResource FridayCyanBright}"
+                     Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                      Size="22" />
 
     <FontImageSource x:Key="IconProfile"
                      Glyph="{x:Static f:FluentUI.person_24_regular}"
                      FontFamily="{x:Static f:FluentUI.FontFamily}"
-                     Color="{StaticResource FridayCyanBright}"
+                     Color="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
                      Size="22" />
 
     <Style TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource FridayText}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
     </Style>
 
     <Style x:Key="FridayTitle" TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource FridayText}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="18" />
     </Style>
 
     <Style x:Key="FridaySubtitle" TargetType="Label">
-        <Setter Property="TextColor" Value="{StaticResource FridayMuted}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
         <Setter Property="FontSize" Value="12" />
     </Style>
 
     <Style x:Key="FridayCard" TargetType="Border">
-        <Setter Property="BackgroundColor" Value="{StaticResource FridaySurface}" />
-        <Setter Property="Stroke" Value="{StaticResource FridayBorder}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
         <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="Padding" Value="12" />
     </Style>
 
     <Style x:Key="FridayPrimaryButton" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource FridayAccent}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridayAccent}, Dark={StaticResource DarkFridayAccent}}" />
         <Setter Property="TextColor" Value="White" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="14" />
@@ -78,9 +78,9 @@
     </Style>
 
     <Style x:Key="FridaySecondaryButton" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{StaticResource FridaySurface2}" />
-        <Setter Property="TextColor" Value="{StaticResource FridayText}" />
-        <Setter Property="BorderColor" Value="{StaticResource FridayBorder}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridaySurface2}, Dark={StaticResource DarkFridaySurface2}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
         <Setter Property="BorderWidth" Value="1" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
         <Setter Property="FontSize" Value="13" />
@@ -90,8 +90,8 @@
     </Style>
 
     <Style TargetType="Entry">
-        <Setter Property="TextColor" Value="{StaticResource FridayText}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource FridayMuted}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="15" />
@@ -99,8 +99,8 @@
     </Style>
 
     <Style TargetType="Editor">
-        <Setter Property="TextColor" Value="{StaticResource FridayText}" />
-        <Setter Property="PlaceholderColor" Value="{StaticResource FridayMuted}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="15" />
@@ -108,8 +108,16 @@
     </Style>
 
     <Style TargetType="Picker">
-        <Setter Property="TextColor" Value="{StaticResource FridayText}" />
-        <Setter Property="TitleColor" Value="{StaticResource FridayMuted}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
+        <Setter Property="TitleColor" Value="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+    </Style>
+
+    <Style TargetType="DatePicker">
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular" />
         <Setter Property="FontSize" Value="14" />
@@ -117,19 +125,8 @@
     </Style>
 
     <Style TargetType="Page" ApplyToDerivedTypes="True">
-        <Setter Property="BackgroundColor" Value="{StaticResource FridayBg}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}" />
         <Setter Property="Padding" Value="0" />
-    </Style>
-
-    <Style TargetType="Shell" ApplyToDerivedTypes="True">
-        <Setter Property="Shell.BackgroundColor" Value="{StaticResource FridaySurface}" />
-        <Setter Property="Shell.ForegroundColor" Value="{StaticResource FridayCyanBright}" />
-        <Setter Property="Shell.TitleColor" Value="{StaticResource FridayText}" />
-        <Setter Property="Shell.NavBarHasShadow" Value="False" />
-        <Setter Property="Shell.TabBarBackgroundColor" Value="{StaticResource FridaySurface}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource FridayCyanBright}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource FridayCyanBright}" />
-        <Setter Property="Shell.TabBarUnselectedColor" Value="{StaticResource FridayMuted}" />
     </Style>
 
 </ResourceDictionary>

@@ -1924,3 +1924,243 @@ textarea.form-control::placeholder {
         width: 100%;
     }
 }
+
+/* Global Dark / Light Theme Toggle Button */
+.friday-theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    min-height: 36px;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.72);
+    color: var(--friday-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    flex-shrink: 0;
+}
+
+.friday-theme-toggle-btn:hover {
+    border-color: rgba(56, 189, 248, 0.6);
+    background: rgba(6, 182, 212, 0.16);
+}
+
+/* Light Mode Surface & Typography Tokens */
+html[data-friday-theme="light"] {
+    --friday-bg: #f4f7fb;
+    --friday-surface: #ffffff;
+    --friday-surface-2: #e9eff7;
+    --friday-border: rgba(15, 23, 42, 0.13);
+    --friday-text: #0f172a;
+    --friday-muted: #475569;
+    --friday-accent: #4f46e5;
+    --friday-accent-hover: #4338ca;
+    --friday-cyan: #0891b2;
+}
+
+html[data-friday-theme="light"] body.friday-body {
+    background-color: var(--friday-bg);
+    color: var(--friday-text);
+}
+
+html[data-friday-theme="light"] .friday-topbar {
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 2px 14px rgba(15, 23, 42, 0.06);
+}
+
+html[data-friday-theme="light"] .friday-brand-title,
+html[data-friday-theme="light"] .friday-location-heading {
+    color: #0f172a;
+    text-shadow: none;
+}
+
+html[data-friday-theme="light"] .friday-nav-link:hover {
+    color: #0f172a;
+    background: rgba(15, 23, 42, 0.06);
+}
+
+html[data-friday-theme="light"] .friday-nav-link.active {
+    color: #3730a3;
+    background: rgba(79, 70, 229, 0.11);
+    border: 1px solid rgba(79, 70, 229, 0.34);
+}
+
+html[data-friday-theme="light"] .friday-mobile-toggle-btn,
+html[data-friday-theme="light"] .friday-theme-toggle-btn {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.18);
+    color: #0f172a;
+}
+
+html[data-friday-theme="light"] .friday-theme-toggle-btn:hover {
+    background: #e0f2fe;
+    border-color: #0891b2;
+}
+
+html[data-friday-theme="light"] .friday-mobile-nav-drawer {
+    background: rgba(255, 255, 255, 0.98);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
+}
+
+html[data-friday-theme="light"] .chat-stage {
+    background: radial-gradient(circle at top right, rgba(79, 70, 229, 0.07), transparent 45%), var(--friday-bg);
+}
+
+html[data-friday-theme="light"] .chat-stage-header,
+html[data-friday-theme="light"] .chat-composer-wrap {
+    background: rgba(255, 255, 255, 0.92);
+}
+
+html[data-friday-theme="light"] .example-hint-card {
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+html[data-friday-theme="light"] .msg-row.assistant .msg-bubble {
+    background: #ffffff;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+html[data-friday-theme="light"] .msg-bubble.error-bubble {
+    background: #fef2f2;
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #991b1b;
+}
+
+html[data-friday-theme="light"] .activity-pill,
+html[data-friday-theme="light"] .friday-privacy-pill {
+    background: rgba(8, 145, 178, 0.1);
+    border-color: rgba(8, 145, 178, 0.28);
+    color: #0e7490;
+}
+
+html[data-friday-theme="light"] .md-content code {
+    background: #e2e8f0;
+    color: #0369a1;
+}
+
+html[data-friday-theme="light"] .md-content pre {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+html[data-friday-theme="light"] .friday-data-table.md-table th,
+html[data-friday-theme="light"] .friday-card-header {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+html[data-friday-theme="light"] .friday-table-card,
+html[data-friday-theme="light"] .friday-chart-card,
+html[data-friday-theme="light"] .friday-report-card,
+html[data-friday-theme="light"] .friday-confirm-card {
+    background: #ffffff;
+}
+
+html[data-friday-theme="light"] .friday-data-table.md-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+html[data-friday-theme="light"] .friday-card-footer {
+    background: #f8fafc;
+}
+
+html[data-friday-theme="light"] .form-control,
+html[data-friday-theme="light"] .form-select {
+    background-color: #ffffff;
+    border-color: rgba(15, 23, 42, 0.2);
+    color: #0f172a;
+    color-scheme: light;
+}
+
+html[data-friday-theme="light"] .form-control:focus,
+html[data-friday-theme="light"] .form-select:focus {
+    background-color: #ffffff;
+    color: #0f172a;
+}
+
+html[data-friday-theme="light"] .friday-context-menu {
+    background: #ffffff;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+}
+
+html[data-friday-theme="light"] .friday-context-item:hover {
+    background: rgba(15, 23, 42, 0.06);
+}
+
+html[data-friday-theme="light"] .friday-mode-switch,
+html[data-friday-theme="light"] .friday-voice-master-btn {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.2);
+    color: #334155;
+}
+
+html[data-friday-theme="light"] .friday-voice-master-btn.is-on {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.16), rgba(79, 70, 229, 0.16));
+    color: #0f172a;
+}
+
+html[data-friday-theme="light"] .voice-master-pill {
+    background: rgba(15, 23, 42, 0.08);
+    color: #334155;
+}
+
+html[data-friday-theme="light"] .voice-live-hud,
+html[data-friday-theme="light"] .voice-core-card,
+html[data-friday-theme="light"] .friday-location-hud {
+    background: #ffffff;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+html[data-friday-theme="light"] .voice-status-badge,
+html[data-friday-theme="light"] .friday-telemetry-card,
+html[data-friday-theme="light"] .friday-loc-status-pill {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+html[data-friday-theme="light"] .voice-live-hud[data-voice-state="LISTENING"] .voice-status-badge,
+html[data-friday-theme="light"] .friday-loc-status-pill[data-location-state="LOCATION_TRACKING"] {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+html[data-friday-theme="light"] .friday-loc-status-pill[data-location-state="LOCATION_ACTIVE"] {
+    background: #dcfce7;
+    color: #166534;
+}
+
+html[data-friday-theme="light"] .friday-map-frame {
+    background: #e2e8f0;
+}
+
+html[data-friday-theme="light"] .friday-apk-box {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.09), rgba(79, 70, 229, 0.07)), #ffffff;
+}
+
+html[data-friday-theme="light"] .friday-apk-btn.is-unavailable {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+html[data-friday-theme="light"] .friday-apk-note code {
+    color: #0369a1;
+}
+
+html[data-friday-theme="light"] .text-light {
+    color: #0f172a !important;
+}
+
+html[data-friday-theme="light"] .bg-dark {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+html[data-friday-theme="light"] .alert-danger.text-light {
+    color: #7f1d1d !important;
+    background-color: #fef2f2 !important;
+}

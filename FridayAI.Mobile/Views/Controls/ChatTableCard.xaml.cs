@@ -22,6 +22,32 @@ public partial class ChatTableCard : ContentView
     public ChatTableCard()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object? sender, EventArgs e)
+    {
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged -= OnRequestedThemeChanged;
+            Application.Current.RequestedThemeChanged += OnRequestedThemeChanged;
+        }
+        RebuildTable(Table ?? BindingContext as TableResultDto);
+    }
+
+    private void OnUnloaded(object? sender, EventArgs e)
+    {
+        if (Application.Current is not null)
+        {
+            Application.Current.RequestedThemeChanged -= OnRequestedThemeChanged;
+        }
+    }
+
+    private void OnRequestedThemeChanged(object? sender, AppThemeChangedEventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+            RebuildTable(Table ?? BindingContext as TableResultDto));
     }
 
     protected override void OnBindingContextChanged()
@@ -71,14 +97,21 @@ public partial class ChatTableCard : ContentView
             TableGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(colWidths[c], GridUnitType.Absolute)));
         }
 
+        bool isLight = MobileThemeColors.IsLight;
+        var headerBg = isLight ? "#E0F2FE" : "#082F49";
+        var headerText = isLight ? "#0369A1" : "#67E8F9";
+        var rowEvenBg = isLight ? "#FFFFFF" : "#0B1120";
+        var rowOddBg = isLight ? "#F8FAFC" : "#0F172A";
+        var cellTextColor = isLight ? "#0F172A" : "#E2E8F0";
+
         // Row 0: Headers
         TableGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         for (int c = 0; c < colCount; c++)
         {
             var headerCell = CreateCell(
                 table.Columns[c],
-                bgHex: "#082F49",
-                textHex: "#67E8F9",
+                bgHex: headerBg,
+                textHex: headerText,
                 isBold: true,
                 verticalPad: 8);
             Grid.SetRow(headerCell, 0);
@@ -92,7 +125,7 @@ public partial class ChatTableCard : ContentView
         {
             TableGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             var row = table.Rows[r];
-            var bgHex = (r % 2 == 0) ? "#0B1120" : "#0F172A";
+            var bgHex = (r % 2 == 0) ? rowEvenBg : rowOddBg;
 
             for (int c = 0; c < colCount; c++)
             {
@@ -100,7 +133,7 @@ public partial class ChatTableCard : ContentView
                 var cellView = CreateCell(
                     cellText,
                     bgHex: bgHex,
-                    textHex: "#E2E8F0",
+                    textHex: cellTextColor,
                     isBold: c == 0,
                     verticalPad: 7);
                 Grid.SetRow(cellView, r + 1);

@@ -5,7 +5,9 @@
         public App()
         {
             InitializeComponent();
-            UserAppTheme = AppTheme.Dark;
+            UserAppTheme = Services.AppSettingsService.ReadSavedIsLightMode()
+                ? AppTheme.Light
+                : AppTheme.Dark;
         }
 
         protected override Window CreateWindow(IActivationState? activationState)

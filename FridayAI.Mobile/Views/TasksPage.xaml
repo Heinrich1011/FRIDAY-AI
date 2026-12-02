@@ -9,32 +9,32 @@
              x:Name="RootTasksPage"
              Title="FRIDAY Tasks">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="12,10,12,0" RowSpacing="10" BackgroundColor="{StaticResource FridayBg}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="12,10,12,0" RowSpacing="10" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}">
 
         <!-- KPI Counters -->
         <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
             <Border Style="{StaticResource FridayCard}" Padding="8,7">
                 <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
-                    <Label Text="{Binding PendingCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayCyanBright}" />
-                    <Label Text="Pending" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                    <Label Text="{Binding PendingCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
+                    <Label Text="Pending" FontSize="11" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                 </VerticalStackLayout>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource FridayCard}" Padding="8,7">
                 <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
                     <Label Text="{Binding OverdueCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayDanger}" />
-                    <Label Text="Overdue" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                    <Label Text="Overdue" FontSize="11" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                 </VerticalStackLayout>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource FridayCard}" Padding="8,7">
                 <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
                     <Label Text="{Binding TodayCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayWarning}" />
-                    <Label Text="Today" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                    <Label Text="Today" FontSize="11" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                 </VerticalStackLayout>
             </Border>
             <Border Grid.Column="3" Style="{StaticResource FridayCard}" Padding="8,7">
                 <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
                     <Label Text="{Binding CompletedCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridaySuccess}" />
-                    <Label Text="Done" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                    <Label Text="Done" FontSize="11" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
                 </VerticalStackLayout>
             </Border>
         </Grid>
@@ -65,7 +65,7 @@
 
                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
                     <CheckBox IsChecked="{Binding IncludeDueDate}" VerticalOptions="Center" />
-                    <Label Grid.Column="1" Text="Due:" VerticalOptions="Center" TextColor="{StaticResource FridayMuted}" FontSize="13" />
+                    <Label Grid.Column="1" Text="Due:" VerticalOptions="Center" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" FontSize="13" />
                     <DatePicker Grid.Column="2"
                                 IsEnabled="{Binding IncludeDueDate}"
                                 Date="{Binding NewTaskDueDate}" />
@@ -99,7 +99,7 @@
                        Text="No tasks match this filter yet."
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
-                       TextColor="{StaticResource FridayMuted}" />
+                       TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
 
                 <CollectionView ItemsSource="{Binding Tasks}">
                     <CollectionView.ItemsLayout>
@@ -112,7 +112,7 @@
                                     <Button Text="{Binding CompleteButtonText}"
                                             Command="{Binding Source={x:Reference RootTasksPage}, Path=ViewModel.ToggleTaskCommand, x:DataType=views:TasksPage}"
                                             CommandParameter="{Binding .}"
-                                            BackgroundColor="{Binding CompleteButtonColor}"
+                                            BackgroundColor="{AppThemeBinding Light=#94A3B8, Dark=#475569}"
                                             TextColor="White"
                                             FontSize="16"
                                             CornerRadius="20"
@@ -121,19 +121,37 @@
                                             MinimumWidthRequest="40"
                                             MinimumHeightRequest="40"
                                             Padding="0"
-                                            VerticalOptions="Center" />
+                                            VerticalOptions="Center">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsCompleted}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="#10B981" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
 
                                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                         <Label Text="{Binding Title}"
                                                FontFamily="OpenSansSemibold"
                                                FontSize="14"
-                                               TextColor="{Binding TitleColor}"
-                                               TextDecorations="{Binding TitleDecorations}"
-                                               LineBreakMode="WordWrap" />
+                                               TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
+                                               LineBreakMode="WordWrap">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsCompleted}" Value="True">
+                                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                                                    <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
                                         <Label Text="{Binding MetaLine}"
                                                FontSize="11"
-                                               TextColor="{Binding MetaColor}"
-                                               LineBreakMode="WordWrap" />
+                                               TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
+                                               LineBreakMode="WordWrap">
+                                            <Label.Triggers>
+                                                <DataTrigger TargetType="Label" Binding="{Binding IsOverdue}" Value="True">
+                                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightFridayDangerSoftText}, Dark={StaticResource DarkFridayDangerSoftText}}" />
+                                                </DataTrigger>
+                                            </Label.Triggers>
+                                        </Label>
                                     </VerticalStackLayout>
 
                                     <Border Grid.Column="2"
@@ -153,7 +171,7 @@
                                             Command="{Binding Source={x:Reference RootTasksPage}, Path=ViewModel.DeleteTaskCommand, x:DataType=views:TasksPage}"
                                             CommandParameter="{Binding .}"
                                             BackgroundColor="Transparent"
-                                            TextColor="#F87171"
+                                            TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}"
                                             FontSize="15"
                                             WidthRequest="38"
                                             HeightRequest="38"
@@ -170,4 +188,3 @@
         </RefreshView>
     </Grid>
 </ContentPage>
-

@@ -1006,6 +1006,29 @@ public class FridayIntegrationTests : IDisposable
         Assert.Contains("ACTIVE VOICE CONVERSATION", sysPrompt);
     }
 
+    [Fact]
+    public void WebUi_IncludesAccessibleDarkAndLightThemeSwitcherAndLightTokens()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "FRIDAY.slnx")))
+        {
+            dir = dir.Parent;
+        }
+        Assert.NotNull(dir);
+
+        var fridayDir = Path.Combine(dir!.FullName, "FRIDAY");
+        var layout = File.ReadAllText(Path.Combine(fridayDir, "Views", "Shared", "_Layout.cshtml"));
+        var css = File.ReadAllText(Path.Combine(fridayDir, "wwwroot", "css", "site.css"));
+        var js = File.ReadAllText(Path.Combine(fridayDir, "wwwroot", "js", "site.js"));
+
+        Assert.Contains("globalThemeToggleBtn", layout);
+        Assert.Contains("data-friday-theme", layout);
+        Assert.Contains("data-bs-theme", layout);
+        Assert.Contains("html[data-friday-theme=\"light\"]", css);
+        Assert.Contains("friday_theme", js);
+        Assert.Contains("friday:themechange", js);
+    }
+
     private static FRIDAY.Controllers.MobileApiController BuildMobileApiController(IServiceScope scope, IConfiguration config)
     {
         var sp = scope.ServiceProvider;

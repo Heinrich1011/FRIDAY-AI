@@ -2,60 +2,61 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="FridayAI.Mobile.Views.Controls.ChatTableCard">
-    <Border BackgroundColor="#0B1120"
-            Stroke="#1E293B"
+    <Border x:Name="OuterCardBorder"
+            BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+            Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}"
             StrokeThickness="1"
             StrokeShape="RoundRectangle 10"
             Padding="0">
         <VerticalStackLayout Spacing="0">
             <!-- Header bar -->
             <Grid x:Name="HeaderBar"
-                  BackgroundColor="#0F1E33"
+                  BackgroundColor="{AppThemeBinding Light=#E0F2FE, Dark=#0F1E33}"
                   ColumnDefinitions="*,Auto"
                   ColumnSpacing="8"
                   Padding="10,8">
                 <Label x:Name="TitleLabel"
                        FontFamily="OpenSansSemibold"
                        FontSize="12"
-                       TextColor="#67E8F9"
+                       TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark=#67E8F9}"
                        VerticalOptions="Center"
                        LineBreakMode="TailTruncation"
                        MaxLines="1" />
                 <Label x:Name="SourceLabel"
                        Grid.Column="1"
                        FontSize="10"
-                       TextColor="#94A3B8"
+                       TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                        VerticalOptions="Center"
                        IsVisible="False" />
             </Grid>
 
-            <BoxView HeightRequest="1" BackgroundColor="#1E293B" />
+            <BoxView HeightRequest="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
 
             <!-- Horizontally scrollable aligned grid -->
             <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Always">
                 <Grid x:Name="TableGrid"
                       ColumnSpacing="1"
                       RowSpacing="1"
-                      BackgroundColor="#1E293B" />
+                      BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" />
             </ScrollView>
 
             <!-- Footer bar -->
-            <BoxView x:Name="FooterDivider" HeightRequest="1" BackgroundColor="#1E293B" IsVisible="False" />
+            <BoxView x:Name="FooterDivider" HeightRequest="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" IsVisible="False" />
             <Grid x:Name="FooterBar"
-                  BackgroundColor="#0F172A"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface2}, Dark=#0F172A}"
                   ColumnDefinitions="*,Auto"
                   ColumnSpacing="8"
                   Padding="10,6"
                   IsVisible="False">
                 <Label x:Name="FooterLabel"
                        FontSize="11"
-                       TextColor="#94A3B8"
+                       TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                        LineBreakMode="WordWrap" />
                 <Label x:Name="SwipeHintLabel"
                        Grid.Column="1"
                        Text="↔ Scroll"
                        FontSize="10"
-                       TextColor="#64748B"
+                       TextColor="{AppThemeBinding Light=#64748B, Dark=#64748B}"
                        VerticalOptions="Center"
                        IsVisible="False" />
             </Grid>

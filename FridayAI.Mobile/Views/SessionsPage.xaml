@@ -9,7 +9,7 @@
              x:Name="RootSessionsPage"
              Title="FRIDAY Overview &amp; History">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="12,10,12,0" RowSpacing="10" BackgroundColor="{StaticResource FridayBg}">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="12,10,12,0" RowSpacing="10" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayBg}, Dark={StaticResource DarkFridayBg}}">
 
         <!-- Workspace Assistant Snapshot -->
         <Border Grid.Row="0" Style="{StaticResource FridayCard}" Padding="12">
@@ -27,28 +27,28 @@
                 </Grid>
 
                 <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
-                    <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
+                    <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
                         <VerticalStackLayout HorizontalOptions="Center">
-                            <Label Text="{Binding TodayTasksCount}" FontSize="16" FontFamily="OpenSansSemibold" TextColor="{StaticResource FridayCyanBright}" HorizontalTextAlignment="Center" />
-                            <Label Text="Today" FontSize="10" TextColor="{StaticResource FridayMuted}" HorizontalTextAlignment="Center" />
+                            <Label Text="{Binding TodayTasksCount}" FontSize="16" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" HorizontalTextAlignment="Center" />
+                            <Label Text="Today" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="1" BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
+                    <Border Grid.Column="1" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
                         <VerticalStackLayout HorizontalOptions="Center">
                             <Label Text="{Binding OverdueTasksCount}" FontSize="16" FontFamily="OpenSansSemibold" TextColor="{StaticResource FridayDanger}" HorizontalTextAlignment="Center" />
-                            <Label Text="Overdue" FontSize="10" TextColor="{StaticResource FridayMuted}" HorizontalTextAlignment="Center" />
+                            <Label Text="Overdue" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="2" BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
+                    <Border Grid.Column="2" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
                         <VerticalStackLayout HorizontalOptions="Center">
                             <Label Text="{Binding UpcomingEventsCount}" FontSize="16" FontFamily="OpenSansSemibold" TextColor="{StaticResource FridayWarning}" HorizontalTextAlignment="Center" />
-                            <Label Text="Events" FontSize="10" TextColor="{StaticResource FridayMuted}" HorizontalTextAlignment="Center" />
+                            <Label Text="Events" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="3" BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
+                    <Border Grid.Column="3" BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}" Stroke="{AppThemeBinding Light={StaticResource LightFridayBorder}, Dark={StaticResource DarkFridayBorder}}" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="6">
                         <VerticalStackLayout HorizontalOptions="Center">
                             <Label Text="{Binding ActiveProjectsCount}" FontSize="16" FontFamily="OpenSansSemibold" TextColor="{StaticResource FridaySuccess}" HorizontalTextAlignment="Center" />
-                            <Label Text="Projects" FontSize="10" TextColor="{StaticResource FridayMuted}" HorizontalTextAlignment="Center" />
+                            <Label Text="Projects" FontSize="10" TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>
@@ -59,7 +59,7 @@
             <Label Text="RECENT CONVERSATIONS"
                    FontFamily="OpenSansSemibold"
                    FontSize="11"
-                   TextColor="{StaticResource FridayCyanBright}" />
+                   TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
             <Label IsVisible="{Binding HasErrorBanner}"
                    Text="{Binding ErrorBanner}"
                    FontSize="12"
@@ -75,7 +75,7 @@
                        Text="No saved conversations yet. Start chatting with FRIDAY!"
                        HorizontalOptions="Center"
                        VerticalOptions="Center"
-                       TextColor="{StaticResource FridayMuted}" />
+                       TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
 
                 <CollectionView ItemsSource="{Binding Sessions}">
                     <CollectionView.ItemsLayout>
@@ -94,16 +94,16 @@
                                         <Label Text="{Binding Title}"
                                                FontFamily="OpenSansSemibold"
                                                FontSize="14"
-                                               TextColor="{StaticResource FridayText}"
+                                               TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
                                                LineBreakMode="TailTruncation" />
                                         <Label Text="{Binding LastPreview}"
                                                FontSize="12"
-                                               TextColor="{StaticResource FridayMuted}"
+                                               TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}"
                                                LineBreakMode="TailTruncation"
                                                MaxLines="2" />
                                         <Label Text="{Binding MetaDisplay}"
                                                FontSize="11"
-                                               TextColor="{StaticResource FridayCyanBright}" />
+                                               TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
                                     </VerticalStackLayout>
 
                                     <Button Grid.Column="1"
@@ -111,7 +111,7 @@
                                             Command="{Binding Source={x:Reference RootSessionsPage}, Path=ViewModel.DeleteSessionCommand, x:DataType=views:SessionsPage}"
                                             CommandParameter="{Binding .}"
                                             BackgroundColor="Transparent"
-                                            TextColor="#F87171"
+                                            TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}"
                                             WidthRequest="38"
                                             HeightRequest="38"
                                             MinimumWidthRequest="38"
@@ -127,4 +127,3 @@
         </RefreshView>
     </Grid>
 </ContentPage>
-

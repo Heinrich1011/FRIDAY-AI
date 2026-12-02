@@ -21,6 +21,11 @@
     <script>
         (function () {
             try {
+                var savedTheme = localStorage.getItem("friday_theme");
+                var theme = (savedTheme === "light" || savedTheme === "dark") ? savedTheme : "dark";
+                document.documentElement.setAttribute("data-friday-theme", theme);
+                document.documentElement.setAttribute("data-bs-theme", theme);
+
                 var p = (window.location.pathname || "/").toLowerCase();
                 var isRoot = p === "/" || p === "/home" || p === "/home/index";
                 var qs = window.location.search || "";
@@ -60,18 +65,30 @@
                 </a>
             </nav>
 
-            <button type="button"
-                    class="friday-mobile-toggle-btn d-md-none"
-                    id="globalNavToggleBtn"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#fridayMobileNav"
-                    aria-controls="fridayMobileNav"
-                    aria-expanded="false"
-                    aria-label="Toggle site navigation">
-                <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5" />
-                </svg>
-            </button>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button"
+                        class="friday-theme-toggle-btn"
+                        id="globalThemeToggleBtn"
+                        aria-pressed="false"
+                        aria-label="Switch to Light Mode"
+                        title="Switch Dark / Light theme">
+                    <span id="globalThemeIcon" aria-hidden="true">☀️</span>
+                    <span class="d-none d-sm-inline" id="globalThemeLabel">Light</span>
+                </button>
+
+                <button type="button"
+                        class="friday-mobile-toggle-btn d-md-none"
+                        id="globalNavToggleBtn"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#fridayMobileNav"
+                        aria-controls="fridayMobileNav"
+                        aria-expanded="false"
+                        aria-label="Toggle site navigation">
+                    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5" />
+                    </svg>
+                </button>
+            </div>
         </div>
     </header>
 
