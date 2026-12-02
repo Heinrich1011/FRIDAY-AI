@@ -1002,6 +1002,7 @@ public class FridayIntegrationTests : IDisposable
         Assert.True(_fakeGroq.LastMessages.Count >= 2);
         var sysPrompt = _fakeGroq.LastMessages[0].Content ?? string.Empty;
         Assert.Contains("emotionally perceptive", sysPrompt);
+        Assert.Contains("woman", sysPrompt);
         Assert.Contains("ACTIVE VOICE CONVERSATION", sysPrompt);
     }
 

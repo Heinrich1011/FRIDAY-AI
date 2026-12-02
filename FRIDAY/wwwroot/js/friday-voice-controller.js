@@ -514,14 +514,14 @@
             };
 
             // Watchdog prevents stuck SPEAKING state if mobile speechSynthesis drops onend event
-            const maxSpeakWaitMs = Math.min(55000, Math.max(10000, speechText.length * 120 + 3000));
+            const maxSpeakWaitMs = Math.min(45000, Math.max(8500, speechText.length * 85 + 2500));
             clearTtsWatchdog();
             ttsWatchdogTimer = setTimeout(() => {
                 tts.stop();
                 finishPlayback();
             }, maxSpeakWaitMs);
 
-            const pref = voicePreferenceSelect?.value || "warm";
+            const pref = voicePreferenceSelect?.value || "female";
             tts.speak(speechText, {
                 voicePreference: pref,
                 lang: "en",
@@ -619,7 +619,7 @@
                 // One-off replay when Voice Mode is OFF stays OFF afterward
                 setVoiceState(VoiceStates.SPEAKING, "🔊 REPLAYING", "Replaying last spoken reply...");
                 tts.speak(lastSpokenText, {
-                    voicePreference: voicePreferenceSelect?.value || "warm",
+                    voicePreference: voicePreferenceSelect?.value || "female",
                     lang: "en",
                     onEnd: () => setVoiceState(VoiceStates.OFF),
                     onError: () => setVoiceState(VoiceStates.OFF)

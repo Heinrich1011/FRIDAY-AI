@@ -6,14 +6,13 @@ namespace FridayAI.Mobile.Services;
 public sealed record VoiceSpeechSegment(string Text, float Pitch, float Rate, int PauseAfterMs);
 
 /// <summary>
-/// Transforms flat AI replies into expressive, matured, emotionally attentive speech segments.
-/// Uses a slightly deeper, warmer baseline pitch and calm unhurried cadence with per-sentence
-/// emotional inflection and natural breathing pauses.
+/// Transforms flat AI replies into a lively, humanized, expressive woman's conversational voice.
+/// Keeps natural feminine timbre (without robotic pitch drop) and brisk fluid pacing with minimal gaps.
 /// </summary>
 public static partial class MobileVoiceProsody
 {
-    public const float MatureBasePitch = 0.92f;
-    public const float MatureBaseRate = 0.91f;
+    public const float MatureBasePitch = 1.03f;
+    public const float MatureBaseRate = 1.16f;
 
     [GeneratedRegex(@"(?<=[\.!\?])\s+|\n+", RegexOptions.CultureInvariant)]
     private static partial Regex SentenceSplitRegex();
@@ -21,7 +20,7 @@ public static partial class MobileVoiceProsody
     [GeneratedRegex(@"\b(sorry|apolog|unfortunately|couldn't|cannot|unable|overdue|late|missed|stress|overwhelm|careful|issue|error|problem|worry|tough|hard|concern|hope|remember|breathe|take care|denied|offline)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex EmpatheticCueRegex();
 
-    [GeneratedRegex(@"\b(great|glad|happy|wonderful|awesome|proud|congrat|well done|completed|finished|saved|welcome|good morning|good afternoon|good evening|thank|pleasure|ready|excited|nice)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(great|glad|happy|wonderful|awesome|proud|congrat|well done|completed|finished|saved|welcome|good morning|good afternoon|good evening|thank|pleasure|ready|excited|nice|awesome|hey|hi)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WarmEncouragementRegex();
 
     [GeneratedRegex(@"\s{2,}", RegexOptions.CultureInvariant)]
@@ -63,7 +62,7 @@ public static partial class MobileVoiceProsody
     {
         float pitch = MatureBasePitch;
         float rate = MatureBaseRate;
-        int pauseMs = 175;
+        int pauseMs = 55;
 
         bool isQuestion = sentence.EndsWith('?');
         bool hasEllipsis = sentence.Contains("...", StringComparison.Ordinal);
@@ -73,42 +72,42 @@ public static partial class MobileVoiceProsody
 
         if (isEmpathetic)
         {
-            // Calm, empathetic alto resonance & unhurried reassuring pacing
+            // Gentle, caring female warmth without sounding slow or masculine
             pitch -= 0.025f;
-            rate -= 0.045f;
-            pauseMs = 230;
+            rate -= 0.05f;
+            pauseMs = 80;
         }
         else if (isWarmPositive)
         {
-            // Sincere quiet warmth without sounding sharp or juvenile
-            pitch += 0.02f;
-            rate += 0.01f;
-            pauseMs = 170;
+            // Bright, genuine feminine smile and lively rhythm
+            pitch += 0.025f;
+            rate += 0.03f;
+            pauseMs = 50;
         }
 
         if (isQuestion)
         {
-            // Gentle conversational lift at question cues
+            // Natural rising conversational inflection on questions
             pitch += 0.035f;
             rate -= 0.01f;
-            pauseMs = Math.Max(pauseMs, 210);
+            pauseMs = Math.Max(pauseMs, 75);
         }
         else if (isExclamation)
         {
-            // Controlled, mature warmth rather than high squeaky exclamation
-            pitch += 0.015f;
-            pauseMs = Math.Max(pauseMs, 185);
+            pitch += 0.02f;
+            rate += 0.02f;
+            pauseMs = Math.Max(pauseMs, 55);
         }
 
         if (hasEllipsis)
         {
-            rate -= 0.025f;
-            pauseMs = Math.Max(pauseMs, 260);
+            rate -= 0.03f;
+            pauseMs = Math.Max(pauseMs, 95);
         }
 
         return (
-            Pitch: Math.Clamp(pitch, 0.85f, 0.98f),
-            Rate: Math.Clamp(rate, 0.83f, 0.96f),
+            Pitch: Math.Clamp(pitch, 0.99f, 1.08f),
+            Rate: Math.Clamp(rate, 1.06f, 1.26f),
             PauseMs: pauseMs);
     }
 
@@ -130,4 +129,3 @@ public static partial class MobileVoiceProsody
         return sb.ToString().Trim();
     }
 }
-

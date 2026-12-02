@@ -364,16 +364,16 @@
             if (!prepared) return [];
 
             const rawParts = prepared.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
-            const basePitch = preference === "male" ? 0.90 : 0.92;
-            const baseRate = 0.91;
+            const basePitch = preference === "male" ? 0.94 : 1.03;
+            const baseRate = 1.16;
 
             const empatheticRe = /\b(sorry|apolog|unfortunately|couldn't|cannot|unable|overdue|late|missed|stress|overwhelm|careful|issue|error|problem|worry|tough|hard|concern|hope|remember|breathe|take care|denied|offline)\b/i;
-            const warmPositiveRe = /\b(great|glad|happy|wonderful|awesome|proud|congrat|well done|completed|finished|saved|welcome|good morning|good afternoon|good evening|thank|pleasure|ready|excited|nice)\b/i;
+            const warmPositiveRe = /\b(great|glad|happy|wonderful|awesome|proud|congrat|well done|completed|finished|saved|welcome|good morning|good afternoon|good evening|thank|pleasure|ready|excited|nice|hey|hi)\b/i;
 
             const segments = rawParts.map((sentence) => {
                 let pitch = basePitch;
                 let rate = baseRate;
-                let pauseMs = 175;
+                let pauseMs = 55;
 
                 const isQuestion = sentence.endsWith("?");
                 const hasEllipsis = sentence.includes("...");
@@ -381,32 +381,36 @@
 
                 if (empatheticRe.test(sentence)) {
                     pitch -= 0.025;
-                    rate -= 0.045;
-                    pauseMs = 225;
+                    rate -= 0.05;
+                    pauseMs = 80;
                 } else if (warmPositiveRe.test(sentence)) {
-                    pitch += 0.02;
-                    rate += 0.01;
-                    pauseMs = 170;
+                    pitch += 0.025;
+                    rate += 0.03;
+                    pauseMs = 50;
                 }
 
                 if (isQuestion) {
                     pitch += 0.035;
                     rate -= 0.01;
-                    pauseMs = Math.max(pauseMs, 210);
+                    pauseMs = Math.max(pauseMs, 75);
                 } else if (isExclamation) {
-                    pitch += 0.015;
-                    pauseMs = Math.max(pauseMs, 185);
+                    pitch += 0.02;
+                    rate += 0.02;
+                    pauseMs = Math.max(pauseMs, 55);
                 }
 
                 if (hasEllipsis) {
-                    rate -= 0.025;
-                    pauseMs = Math.max(pauseMs, 250);
+                    rate -= 0.03;
+                    pauseMs = Math.max(pauseMs, 95);
                 }
+
+                const minPitch = preference === "male" ? 0.90 : 0.99;
+                const maxPitch = preference === "male" ? 0.99 : 1.08;
 
                 return {
                     text: sentence,
-                    pitch: Math.max(0.85, Math.min(0.98, pitch)),
-                    rate: Math.max(0.83, Math.min(0.96, rate)),
+                    pitch: Math.max(minPitch, Math.min(maxPitch, pitch)),
+                    rate: Math.max(1.06, Math.min(1.26, rate)),
                     pauseAfterMs: pauseMs
                 };
             });
@@ -437,7 +441,7 @@
             await this.getVoicesAsync();
             if (runId !== this._speakRunId) return false;
 
-            const preference = options.voicePreference || "warm";
+            const preference = options.voicePreference || "female";
             const selectedVoice = this.selectPreferredVoice({
                 preference,
                 lang: options.lang || "en",

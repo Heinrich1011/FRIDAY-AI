@@ -277,7 +277,7 @@ public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IReco
                     tcs.TrySetCanceled(ct);
                 });
 
-                int timeoutMs = Math.Clamp(segment.Text.Length * 115 + 4500, 6500, 32000);
+                int timeoutMs = Math.Clamp(segment.Text.Length * 95 + 4000, 6000, 28000);
                 var timeoutTask = Task.Delay(timeoutMs, ct);
                 var completed = await Task.WhenAny(tcs.Task, timeoutTask);
                 if (completed == timeoutTask)
@@ -330,30 +330,41 @@ public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IReco
                 var tagLower = v.Locale.ToLanguageTag()?.ToLowerInvariant() ?? string.Empty;
 
                 int score = 0;
-                if (v.Quality >= VoiceQuality.VeryHigh) score += 26;
-                else if (v.Quality >= VoiceQuality.High) score += 18;
-                else if (v.Quality >= VoiceQuality.Normal) score += 8;
+                if (v.Quality >= VoiceQuality.VeryHigh) score += 24;
+                else if (v.Quality >= VoiceQuality.High) score += 16;
+                else if (v.Quality >= VoiceQuality.Normal) score += 6;
 
-                if (!v.IsNetworkConnectionRequired) score += 12;
+                if (!v.IsNetworkConnectionRequired) score += 6;
 
-                if (tagLower == "en-us") score += 10;
-                else if (tagLower == "en-gb") score += 9;
-                else if (tagLower == "en-ph" || tagLower == "en-ca") score += 6;
+                if (tagLower == "en-us") score += 12;
+                else if (tagLower == "en-gb") score += 10;
+                else if (tagLower == "en-ph" || tagLower == "en-ca" || tagLower == "en-au") score += 6;
 
-                // Prefer warm, poised female / natural neural Google & OEM English voices
-                if (nameLower.Contains("sfg") || nameLower.Contains("tpc") || nameLower.Contains("tpf")
-                    || nameLower.Contains("iob") || nameLower.Contains("gba") || nameLower.Contains("fis")
-                    || nameLower.Contains("female") || nameLower.Contains("aria") || nameLower.Contains("ava")
-                    || nameLower.Contains("emma") || nameLower.Contains("jenny") || nameLower.Contains("sonia"))
-                    score += 24;
+                // Strongly prefer natural human-sounding female Google & OEM English voices
+                if (nameLower.Contains("-tpf-") || nameLower.Contains("-tpc-") || nameLower.Contains("-sfg-")
+                    || nameLower.Contains("-iob-") || nameLower.Contains("-sfb-") || nameLower.Contains("-gba-")
+                    || nameLower.Contains("-gbc-") || nameLower.Contains("-fis-") || nameLower.Contains("tpf")
+                    || nameLower.Contains("tpc") || nameLower.Contains("sfg") || nameLower.Contains("iob")
+                    || nameLower.Contains("female") || nameLower.Contains("woman")
+                    || nameLower.Contains("f00") || nameLower.Contains("f01") || nameLower.Contains("f02")
+                    || nameLower.Contains("aria") || nameLower.Contains("ava") || nameLower.Contains("emma")
+                    || nameLower.Contains("jenny") || nameLower.Contains("sonia") || nameLower.Contains("samantha")
+                    || nameLower.Contains("karen") || nameLower.Contains("claire"))
+                    score += 55;
 
-                if (nameLower.Contains("neural") || nameLower.Contains("natural") || nameLower.Contains("wavenet"))
-                    score += 14;
+                if (nameLower.Contains("neural") || nameLower.Contains("natural") || nameLower.Contains("wavenet")
+                    || nameLower.Contains("studio") || nameLower.Contains("online"))
+                    score += 18;
+
+                // Strongly reject known Google & generic male / robotic presets so a woman's voice is chosen
+                if (nameLower.Contains("-iom-") || nameLower.Contains("-tpd-") || nameLower.Contains("-iol-")
+                    || nameLower.Contains("-gbb-") || nameLower.Contains("-rjs-") || nameLower.Contains("-gbd-")
+                    || nameLower.Contains("-arm-") || nameLower.Contains("-aud-") || nameLower.Contains("-inm-")
+                    || nameLower.Contains("m00") || (nameLower.Contains("male") && !nameLower.Contains("female")))
+                    score -= 95;
 
                 if (nameLower.Contains("espeak") || nameLower.Contains("pico"))
-                    score -= 40;
-                else if (nameLower.Contains("male") && !nameLower.Contains("female"))
-                    score -= 12;
+                    score -= 60;
 
                 if (score > bestScore)
                 {
