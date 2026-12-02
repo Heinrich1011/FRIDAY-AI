@@ -21,16 +21,22 @@
             Route="tasks" />
 
         <ShellContent
+            Title="Map"
+            Icon="{StaticResource IconMap}"
+            ContentTemplate="{DataTemplate views:LocationPage}"
+            Route="location" />
+
+        <ShellContent
+            Title="Profile"
+            Icon="{StaticResource IconProfile}"
+            ContentTemplate="{DataTemplate views:ProfilePage}"
+            Route="profile" />
+
+        <ShellContent
             Title="History"
             Icon="{StaticResource IconHistory}"
             ContentTemplate="{DataTemplate views:SessionsPage}"
             Route="history" />
-
-        <ShellContent
-            Title="Settings"
-            Icon="{StaticResource IconSettings}"
-            ContentTemplate="{DataTemplate views:SettingsPage}"
-            Route="settings" />
     </TabBar>
 
 </Shell>

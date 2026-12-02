@@ -15,6 +15,8 @@ namespace FridayAI.Mobile.Models;
 [JsonSerializable(typeof(CreateTaskRequestDto))]
 [JsonSerializable(typeof(MobileTaskItemDto))]
 [JsonSerializable(typeof(DashboardSummaryDto))]
+[JsonSerializable(typeof(MobileProfileDto))]
+[JsonSerializable(typeof(SaveMobileProfileRequestDto))]
 public sealed partial class FridayJsonContext : JsonSerializerContext
 {
 }
@@ -118,6 +120,7 @@ public sealed class ChatMessageDto
     public string Role { get; set; } = "user";
     public string Content { get; set; } = string.Empty;
     public List<string> ActivitySummary { get; set; } = new();
+    public TableResultDto? Table { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 
@@ -247,19 +250,60 @@ public sealed class DashboardProjectSummaryDto
     public string ProgressDisplay => $"{CompletedTasks}/{TotalTasks} tasks";
 }
 
+public sealed class MobileProfileDto
+{
+    public string? FullName { get; set; }
+    public string? PreferredName { get; set; }
+    public string? BirthDate { get; set; }
+    public string? Location { get; set; }
+    public string? Occupation { get; set; }
+    public string? Education { get; set; }
+    public string? Skills { get; set; }
+    public string? Interests { get; set; }
+    public string? Goals { get; set; }
+    public string? Preferences { get; set; }
+    public string? TimeZoneId { get; set; }
+    public string CurrencyCode { get; set; } = "USD";
+    public bool AllowFinanceContextInAi { get; set; } = true;
+    public bool AllowHealthContextInAi { get; set; } = true;
+    public bool IsGroqConfigured { get; set; }
+    public string ConfiguredModel { get; set; } = string.Empty;
+    public DateTime? UpdatedAtUtc { get; set; }
+}
+
+public sealed class SaveMobileProfileRequestDto
+{
+    public string? FullName { get; set; }
+    public string? PreferredName { get; set; }
+    public string? BirthDate { get; set; }
+    public string? Location { get; set; }
+    public string? Occupation { get; set; }
+    public string? Education { get; set; }
+    public string? Skills { get; set; }
+    public string? Interests { get; set; }
+    public string? Goals { get; set; }
+    public string? Preferences { get; set; }
+    public string? TimeZoneId { get; set; }
+    public string CurrencyCode { get; set; } = "USD";
+    public bool AllowFinanceContextInAi { get; set; } = true;
+    public bool AllowHealthContextInAi { get; set; } = true;
+}
+
 public partial class UiChatMessage : ObservableObject
 {
     [ObservableProperty]
     public partial string Role { get; set; } = "assistant";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasText))]
     public partial string Text { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial string ActivitySummaryText { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string TablePreviewText { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasTables))]
+    public partial List<TableResultDto> Tables { get; set; } = new();
 
     [ObservableProperty]
     public partial PendingConfirmationDto? PendingConfirmation { get; set; }
@@ -272,8 +316,9 @@ public partial class UiChatMessage : ObservableObject
 
     public bool IsUser => string.Equals(Role, "user", StringComparison.OrdinalIgnoreCase);
     public bool IsAssistant => !IsUser;
+    public bool HasText => !string.IsNullOrWhiteSpace(Text);
     public bool HasActivitySummary => !string.IsNullOrWhiteSpace(ActivitySummaryText);
-    public bool HasTablePreview => !string.IsNullOrWhiteSpace(TablePreviewText);
+    public bool HasTables => Tables.Count > 0;
     public bool HasPendingConfirmation => PendingConfirmation is not null;
 }
 

@@ -59,6 +59,12 @@ public sealed class FridayApiService
         return SendAsync(HttpMethod.Get, $"/api/mobile/summary?tzOffsetMinutes={offset}", FridayJsonContext.Default.DashboardSummaryDto, ct);
     }
 
+    public Task<ApiCallResult<MobileProfileDto>> GetProfileAsync(CancellationToken ct = default)
+        => SendAsync(HttpMethod.Get, "/api/mobile/profile", FridayJsonContext.Default.MobileProfileDto, ct);
+
+    public Task<ApiCallResult<MobileProfileDto>> SaveProfileAsync(SaveMobileProfileRequestDto request, CancellationToken ct = default)
+        => SendAsync(HttpMethod.Post, "/api/mobile/profile", request, FridayJsonContext.Default.SaveMobileProfileRequestDto, FridayJsonContext.Default.MobileProfileDto, ct);
+
     private Task<ApiCallResult<TResponse>> SendAsync<TResponse>(
         HttpMethod method,
         string relativePath,

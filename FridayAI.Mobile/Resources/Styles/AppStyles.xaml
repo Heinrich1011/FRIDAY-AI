@@ -29,6 +29,18 @@
                      Color="{StaticResource FridayCyanBright}"
                      Size="22" />
 
+    <FontImageSource x:Key="IconMap"
+                     Glyph="{x:Static f:FluentUI.location_24_regular}"
+                     FontFamily="{x:Static f:FluentUI.FontFamily}"
+                     Color="{StaticResource FridayCyanBright}"
+                     Size="22" />
+
+    <FontImageSource x:Key="IconProfile"
+                     Glyph="{x:Static f:FluentUI.person_24_regular}"
+                     FontFamily="{x:Static f:FluentUI.FontFamily}"
+                     Color="{StaticResource FridayCyanBright}"
+                     Size="22" />
+
     <Style TargetType="Label">
         <Setter Property="TextColor" Value="{StaticResource FridayText}" />
         <Setter Property="BackgroundColor" Value="Transparent" />

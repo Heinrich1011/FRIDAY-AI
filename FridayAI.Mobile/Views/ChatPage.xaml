@@ -3,20 +3,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:FridayAI.Mobile.ViewModels"
              xmlns:views="clr-namespace:FridayAI.Mobile.Views"
+             xmlns:controls="clr-namespace:FridayAI.Mobile.Views.Controls"
              xmlns:models="clr-namespace:FridayAI.Mobile.Models"
+             xmlns:f="clr-namespace:Fonts"
              x:Class="FridayAI.Mobile.Views.ChatPage"
              x:DataType="vm:ChatViewModel"
              x:Name="RootChatPage"
              Shell.NavBarIsVisible="False">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" BackgroundColor="{StaticResource FridayBg}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" BackgroundColor="{StaticResource FridayBg}">
 
         <!-- Top Mobile HUD Bar -->
         <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{StaticResource FridaySurface}">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Padding="12,10">
-                <Border WidthRequest="36"
-                        HeightRequest="36"
-                        StrokeShape="RoundRectangle 18"
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="6" Padding="10,10">
+                <Border WidthRequest="34"
+                        HeightRequest="34"
+                        StrokeShape="RoundRectangle 17"
                         Stroke="{StaticResource FridayCyanBright}"
                         StrokeThickness="1.2"
                         BackgroundColor="#01040C"
@@ -30,7 +32,7 @@
                     </VerticalStackLayout.GestureRecognizers>
                     <Label Text="{Binding SessionTitle}"
                            FontFamily="OpenSansSemibold"
-                           FontSize="15"
+                           FontSize="14"
                            TextColor="{StaticResource FridayText}"
                            LineBreakMode="TailTruncation"
                            MaxLines="1" />
@@ -48,8 +50,23 @@
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
 
-                <!-- Persistent Voice Mode ON/OFF Pill -->
+                <!-- Toggle Inline Live Map Dock -->
                 <Button Grid.Column="2"
+                        Command="{Binding ToggleMapDockCommand}"
+                        Text="{x:Static f:FluentUI.location_24_regular}"
+                        FontFamily="{x:Static f:FluentUI.FontFamily}"
+                        FontSize="17"
+                        Style="{StaticResource FridaySecondaryButton}"
+                        Padding="0"
+                        MinimumWidthRequest="38"
+                        WidthRequest="38"
+                        MinimumHeightRequest="38"
+                        HeightRequest="38"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Toggle inline GPS map widget" />
+
+                <!-- Persistent Voice Mode ON/OFF Pill -->
+                <Button Grid.Column="3"
                         Command="{Binding ToggleVoiceModeCommand}"
                         Text="{Binding VoiceToggleLabel, StringFormat='VOICE: {0}'}"
                         BackgroundColor="{Binding VoiceToggleBgColor}"
@@ -57,24 +74,39 @@
                         BorderWidth="1"
                         TextColor="{StaticResource FridayText}"
                         FontFamily="OpenSansSemibold"
-                        FontSize="12"
+                        FontSize="11"
                         CornerRadius="18"
-                        Padding="12,6"
+                        Padding="10,6"
                         MinimumHeightRequest="38"
                         HeightRequest="38"
                         VerticalOptions="Center"
                         SemanticProperties.Description="Toggle persistent hands-free Voice Mode" />
 
-                <Button Grid.Column="3"
+                <Button Grid.Column="4"
                         Command="{Binding StartNewConversationCommand}"
                         Text="+ New"
                         Style="{StaticResource FridaySecondaryButton}"
-                        FontSize="12"
-                        Padding="10,6"
+                        FontSize="11"
+                        Padding="9,6"
                         MinimumHeightRequest="38"
                         HeightRequest="38"
                         VerticalOptions="Center"
                         SemanticProperties.Description="Start new conversation" />
+
+                <!-- Open Server & API Settings -->
+                <Button Grid.Column="5"
+                        Command="{Binding OpenSettingsCommand}"
+                        Text="{x:Static f:FluentUI.settings_24_regular}"
+                        FontFamily="{x:Static f:FluentUI.FontFamily}"
+                        FontSize="17"
+                        Style="{StaticResource FridaySecondaryButton}"
+                        Padding="0"
+                        MinimumWidthRequest="38"
+                        WidthRequest="38"
+                        MinimumHeightRequest="38"
+                        HeightRequest="38"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Open FRIDAY Server Settings" />
             </Grid>
             <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
         </Grid>
@@ -209,8 +241,89 @@
             </VerticalStackLayout>
         </Border>
 
+        <!-- Collapsible Inline Device Location & Map Dock -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding IsMapDockVisible}"
+                Margin="10,8,10,0"
+                Style="{StaticResource FridayCard}"
+                Stroke="{StaticResource FridayCyan}"
+                BackgroundColor="#0F172A"
+                Padding="10">
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <VerticalStackLayout Spacing="1" VerticalOptions="Center">
+                        <Label Text="{Binding LocationStateBadge}"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="11"
+                               TextColor="{StaticResource FridayCyanBright}" />
+                        <Label Text="{Binding LocationCoordsSummary}"
+                               FontSize="11"
+                               TextColor="{StaticResource FridayMuted}"
+                               LineBreakMode="TailTruncation" />
+                    </VerticalStackLayout>
+
+                    <Button Grid.Column="1"
+                            Text="Full Map"
+                            Command="{Binding OpenFullMapTabCommand}"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            FontSize="11"
+                            Padding="9,4"
+                            MinimumHeightRequest="32"
+                            HeightRequest="32" />
+
+                    <Button Grid.Column="2"
+                            Text="Hide"
+                            Command="{Binding HideMapDockCommand}"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            FontSize="11"
+                            Padding="9,4"
+                            MinimumHeightRequest="32"
+                            HeightRequest="32" />
+                </Grid>
+
+                <Border HeightRequest="190"
+                        Stroke="{StaticResource FridayBorder}"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 10"
+                        BackgroundColor="#070D19"
+                        Padding="0">
+                    <controls:OsmMapView x:Name="InlineChatMap"
+                                         HorizontalOptions="Fill"
+                                         VerticalOptions="Fill" />
+                </Border>
+
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                    <Button Text="Locate"
+                            Command="{Binding DockLocateMeCommand}"
+                            Style="{StaticResource FridayPrimaryButton}"
+                            FontSize="12"
+                            Padding="6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+
+                    <Button Grid.Column="1"
+                            Text="{Binding DockTrackButtonLabel}"
+                            Command="{Binding DockToggleTrackingCommand}"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            FontSize="12"
+                            Padding="6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+
+                    <Button Grid.Column="2"
+                            Text="Center"
+                            Command="{Binding DockCenterMapCommand}"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            FontSize="12"
+                            Padding="6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+
         <!-- Chat Area (Welcome State + Conversation Feed) -->
-        <Grid Grid.Row="2" Padding="10,8,10,6">
+        <Grid Grid.Row="3" Padding="10,8,10,6">
 
             <!-- Welcome Empty State -->
             <ScrollView IsVisible="{Binding IsEmptyState}">
@@ -243,14 +356,14 @@
                                 CommandParameter="What tasks do I have today?"
                                 Style="{StaticResource FridaySecondaryButton}"
                                 HorizontalOptions="Fill" />
-                        <Button Text="Add a high priority task to review my report tomorrow."
+                        <Button Text="Compare SQLite vs PostgreSQL in a table."
                                 Command="{Binding SendSuggestedPromptCommand}"
-                                CommandParameter="Add a high priority task to review my report tomorrow."
+                                CommandParameter="Compare SQLite vs PostgreSQL in a table."
                                 Style="{StaticResource FridaySecondaryButton}"
                                 HorizontalOptions="Fill" />
-                        <Button Text="Explain how neural networks work in simple terms."
+                        <Button Text="Where am I right now?"
                                 Command="{Binding SendSuggestedPromptCommand}"
-                                CommandParameter="Explain how neural networks work in simple terms."
+                                CommandParameter="Where am I right now?"
                                 Style="{StaticResource FridaySecondaryButton}"
                                 HorizontalOptions="Fill" />
                         <Button Text="What is the weather in Manila right now?"
@@ -296,14 +409,14 @@
 
                             <!-- FRIDAY Assistant Bubble -->
                             <Border IsVisible="{Binding IsAssistant}"
-                                    HorizontalOptions="Start"
-                                    MaximumWidthRequest="340"
+                                    HorizontalOptions="Fill"
+                                    Margin="0,0,16,0"
                                     BackgroundColor="{StaticResource FridaySurface}"
                                     Stroke="{StaticResource FridayBorder}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 16,16,16,4"
                                     Padding="12,10">
-                                <VerticalStackLayout Spacing="6">
+                                <VerticalStackLayout Spacing="8">
                                     <Label IsVisible="{Binding HasActivitySummary}"
                                            Text="{Binding ActivitySummaryText}"
                                            FontSize="11"
@@ -311,21 +424,22 @@
                                            TextColor="{StaticResource FridayCyanBright}"
                                            LineBreakMode="WordWrap" />
 
-                                    <Label Text="{Binding Text}"
+                                    <Label IsVisible="{Binding HasText}"
+                                           Text="{Binding Text}"
                                            FontSize="14"
                                            TextColor="{StaticResource FridayText}"
                                            LineBreakMode="WordWrap" />
 
-                                    <Border IsVisible="{Binding HasTablePreview}"
-                                            BackgroundColor="#0B1120"
-                                            Stroke="{StaticResource FridayBorder}"
-                                            StrokeShape="RoundRectangle 8"
-                                            Padding="8,6">
-                                        <Label Text="{Binding TablePreviewText}"
-                                               FontSize="12"
-                                               TextColor="#CBD5E1"
-                                               LineBreakMode="WordWrap" />
-                                    </Border>
+                                    <!-- Native Aligned Horizontally-Scrollable Data Tables -->
+                                    <VerticalStackLayout IsVisible="{Binding HasTables}"
+                                                         Spacing="8"
+                                                         BindableLayout.ItemsSource="{Binding Tables}">
+                                        <BindableLayout.ItemTemplate>
+                                            <DataTemplate x:DataType="models:TableResultDto">
+                                                <controls:ChatTableCard />
+                                            </DataTemplate>
+                                        </BindableLayout.ItemTemplate>
+                                    </VerticalStackLayout>
 
                                     <!-- Pending Destructive Confirmation Card -->
                                     <Border IsVisible="{Binding HasPendingConfirmation}"
@@ -373,7 +487,7 @@
         </Grid>
 
         <!-- Busy Indicator + Bottom Touch Composer -->
-        <VerticalStackLayout Grid.Row="3" Spacing="4" BackgroundColor="{StaticResource FridaySurface}">
+        <VerticalStackLayout Grid.Row="4" Spacing="4" BackgroundColor="{StaticResource FridaySurface}">
             <ActivityIndicator IsRunning="{Binding IsBusy}"
                                IsVisible="{Binding IsBusy}"
                                HeightRequest="20"

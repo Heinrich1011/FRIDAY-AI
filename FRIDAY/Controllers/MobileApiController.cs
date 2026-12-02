@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -173,19 +174,32 @@ public sealed class MobileApiController : ControllerBase
         if (session is null)
             return NotFound(new { error = "Conversation was not found." });
 
-        var messages = await _db.ChatMessages
+        var rawMessages = await _db.ChatMessages
             .AsNoTracking()
             .Where(m => m.ChatSessionId == sessionId)
             .OrderBy(m => m.CreatedAt)
+            .Select(m => new
+            {
+                m.Id,
+                m.Role,
+                m.Content,
+                m.ActivitySummaryJson,
+                m.TableJson,
+                m.CreatedAt
+            })
+            .ToListAsync(ct);
+
+        var messages = rawMessages
             .Select(m => new MobileChatMessageDto
             {
                 Id = m.Id,
                 Role = m.Role,
                 Content = m.Content,
                 ActivitySummary = DeserializeSafe<List<string>>(m.ActivitySummaryJson) ?? new List<string>(),
+                Table = DeserializeSafe<TableResult>(m.TableJson),
                 CreatedAtUtc = m.CreatedAt
             })
-            .ToListAsync(ct);
+            .ToList();
 
         var pending = await _db.PendingConfirmations
             .AsNoTracking()
@@ -362,6 +376,96 @@ public sealed class MobileApiController : ControllerBase
         return Ok(summary);
     }
 
+    [HttpGet("profile")]
+    public async Task<ActionResult<MobileProfileDto>> GetProfile(CancellationToken ct = default)
+    {
+        if (!IsAuthorizedRequest())
+            return Unauthorized();
+
+        var profile = await _db.UserProfiles
+            .AsNoTracking()
+            .OrderBy(p => p.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return Ok(ToProfileDto(profile));
+    }
+
+    [HttpPost("profile")]
+    public async Task<ActionResult<MobileProfileDto>> SaveProfile([FromBody] SaveMobileProfileRequest request, CancellationToken ct = default)
+    {
+        if (!IsAuthorizedRequest())
+            return Unauthorized();
+
+        if (request is null)
+            return BadRequest(new { error = "Profile payload is required." });
+
+        var profile = await _db.UserProfiles
+            .OrderBy(p => p.Id)
+            .FirstOrDefaultAsync(ct);
+
+        if (profile is null)
+        {
+            profile = new UserProfile();
+            _db.UserProfiles.Add(profile);
+        }
+
+        profile.FullName = TrimNull(request.FullName, 150);
+        profile.PreferredName = TrimNull(request.PreferredName, 80);
+        profile.Location = TrimNull(request.Location, 150);
+        profile.Occupation = TrimNull(request.Occupation, 150);
+        profile.Education = TrimNull(request.Education, 250);
+        profile.Skills = TrimNull(request.Skills, 1000);
+        profile.Interests = TrimNull(request.Interests, 1000);
+        profile.Goals = TrimNull(request.Goals, 2000);
+        profile.Preferences = TrimNull(request.Preferences, 2000);
+        profile.TimeZoneId = TrimNull(request.TimeZoneId, 100);
+        profile.CurrencyCode = (TrimNull(request.CurrencyCode, 10) ?? "USD").ToUpperInvariant();
+        profile.AllowFinanceContextInAi = request.AllowFinanceContextInAi;
+        profile.AllowHealthContextInAi = request.AllowHealthContextInAi;
+
+        if (string.IsNullOrWhiteSpace(request.BirthDate))
+        {
+            profile.BirthDate = null;
+        }
+        else if (DateOnly.TryParse(request.BirthDate.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedBirthDate))
+        {
+            profile.BirthDate = parsedBirthDate;
+        }
+        else
+        {
+            return BadRequest(new { error = "BirthDate must use YYYY-MM-DD format." });
+        }
+
+        profile.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+
+        return Ok(ToProfileDto(profile));
+    }
+
+    private MobileProfileDto ToProfileDto(UserProfile? profile)
+    {
+        return new MobileProfileDto
+        {
+            FullName = profile?.FullName,
+            PreferredName = profile?.PreferredName,
+            BirthDate = profile?.BirthDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Location = profile?.Location,
+            Occupation = profile?.Occupation,
+            Education = profile?.Education,
+            Skills = profile?.Skills,
+            Interests = profile?.Interests,
+            Goals = profile?.Goals,
+            Preferences = profile?.Preferences,
+            TimeZoneId = profile?.TimeZoneId,
+            CurrencyCode = string.IsNullOrWhiteSpace(profile?.CurrencyCode) ? "USD" : profile.CurrencyCode,
+            AllowFinanceContextInAi = profile?.AllowFinanceContextInAi ?? true,
+            AllowHealthContextInAi = profile?.AllowHealthContextInAi ?? true,
+            IsGroqConfigured = _groq.IsConfigured,
+            ConfiguredModel = _groq.ConfiguredModel,
+            UpdatedAtUtc = profile?.UpdatedAt
+        };
+    }
+
     private bool IsAuthorizedRequest()
     {
         var expected = _config["MobileApi:ApiKey"];
@@ -461,6 +565,7 @@ public sealed class MobileChatMessageDto
     public string Role { get; set; } = "user";
     public string Content { get; set; } = string.Empty;
     public List<string> ActivitySummary { get; set; } = new();
+    public TableResult? Table { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 
@@ -499,5 +604,44 @@ public sealed class MobileCreateTaskRequest
     public DateTime? DueDateUtc { get; set; }
     public string? Category { get; set; }
     public string? Notes { get; set; }
+}
+
+public sealed class MobileProfileDto
+{
+    public string? FullName { get; set; }
+    public string? PreferredName { get; set; }
+    public string? BirthDate { get; set; }
+    public string? Location { get; set; }
+    public string? Occupation { get; set; }
+    public string? Education { get; set; }
+    public string? Skills { get; set; }
+    public string? Interests { get; set; }
+    public string? Goals { get; set; }
+    public string? Preferences { get; set; }
+    public string? TimeZoneId { get; set; }
+    public string CurrencyCode { get; set; } = "USD";
+    public bool AllowFinanceContextInAi { get; set; } = true;
+    public bool AllowHealthContextInAi { get; set; } = true;
+    public bool IsGroqConfigured { get; set; }
+    public string ConfiguredModel { get; set; } = string.Empty;
+    public DateTime? UpdatedAtUtc { get; set; }
+}
+
+public sealed class SaveMobileProfileRequest
+{
+    public string? FullName { get; set; }
+    public string? PreferredName { get; set; }
+    public string? BirthDate { get; set; }
+    public string? Location { get; set; }
+    public string? Occupation { get; set; }
+    public string? Education { get; set; }
+    public string? Skills { get; set; }
+    public string? Interests { get; set; }
+    public string? Goals { get; set; }
+    public string? Preferences { get; set; }
+    public string? TimeZoneId { get; set; }
+    public string CurrencyCode { get; set; } = "USD";
+    public bool AllowFinanceContextInAi { get; set; } = true;
+    public bool AllowHealthContextInAi { get; set; } = true;
 }
 

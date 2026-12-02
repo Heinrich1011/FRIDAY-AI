@@ -11,9 +11,13 @@ public partial class ChatViewModel : ObservableObject
     private readonly FridayApiService _api;
     private readonly AppSettingsService _settings;
     private readonly VoiceLoopCoordinator _voice;
+    private readonly MobileLocationService _location;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
 
     private string _lastSpokenReply = string.Empty;
+
+    public event EventHandler<MobileLocationSnapshot>? InlineMapSnapshotReady;
+    public event EventHandler? InlineMapCenterRequested;
 
     public ObservableCollection<UiChatMessage> Messages { get; } = new();
 
@@ -90,15 +94,42 @@ public partial class ChatViewModel : ObservableObject
     [ObservableProperty]
     public partial bool CanReplayLastReply { get; set; }
 
-    public ChatViewModel(FridayApiService api, AppSettingsService settings, VoiceLoopCoordinator voice)
+    // Inline Map Dock UI state (coordinates stay strictly device-only)
+    [ObservableProperty]
+    public partial bool IsMapDockVisible { get; set; }
+
+    [ObservableProperty]
+    public partial string LocationStateBadge { get; set; } = "GPS IDLE";
+
+    [ObservableProperty]
+    public partial string LocationCoordsSummary { get; set; } = "Coordinates stay device-only";
+
+    [ObservableProperty]
+    public partial bool IsLocationTracking { get; set; }
+
+    public string DockTrackButtonLabel => IsLocationTracking ? "Stop Track" : "Track";
+
+    partial void OnIsLocationTrackingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DockTrackButtonLabel));
+    }
+
+    public ChatViewModel(
+        FridayApiService api,
+        AppSettingsService settings,
+        VoiceLoopCoordinator voice,
+        MobileLocationService location)
     {
         _api = api;
         _settings = settings;
         _voice = voice;
+        _location = location;
 
         _voice.StateChanged += OnVoiceStateChanged;
         _voice.InterimTranscriptChanged += OnVoiceInterimChanged;
         _voice.FinalTranscriptReady += OnVoiceFinalTranscriptAsync;
+        _location.SnapshotChanged += OnLocationSnapshotChanged;
+        ApplyLocationSnapshot(_location.CurrentSnapshot);
     }
 
     public async Task InitializeAsync()
@@ -137,7 +168,64 @@ public partial class ChatViewModel : ObservableObject
     [RelayCommand]
     public async Task OpenSettingsAsync()
     {
-        await Shell.Current.GoToAsync("//settings");
+        await Shell.Current.GoToAsync("settings");
+    }
+
+    [RelayCommand]
+    public async Task OpenFullMapTabAsync()
+    {
+        await Shell.Current.GoToAsync("//location");
+    }
+
+    [RelayCommand]
+    public async Task ToggleMapDockAsync()
+    {
+        IsMapDockVisible = !IsMapDockVisible;
+        if (IsMapDockVisible)
+        {
+            var snap = _location.CurrentSnapshot;
+            if (!snap.HasCoordinates)
+            {
+                await _location.LocateOnceAsync();
+            }
+            else
+            {
+                ApplyLocationSnapshot(snap);
+            }
+        }
+    }
+
+    [RelayCommand]
+    public async Task DockLocateMeAsync()
+    {
+        IsMapDockVisible = true;
+        await _location.LocateOnceAsync();
+    }
+
+    [RelayCommand]
+    public async Task DockToggleTrackingAsync()
+    {
+        if (_location.CurrentSnapshot.IsTracking)
+        {
+            _location.StopTracking();
+        }
+        else
+        {
+            IsMapDockVisible = true;
+            await _location.StartTrackingAsync();
+        }
+    }
+
+    [RelayCommand]
+    public void DockCenterMap()
+    {
+        InlineMapCenterRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    public void HideMapDock()
+    {
+        IsMapDockVisible = false;
     }
 
     [RelayCommand]
@@ -252,15 +340,30 @@ public partial class ChatViewModel : ObservableObject
             {
                 var m = res.Data.Messages[i];
                 bool isLastAssistant = i == res.Data.Messages.Count - 1 && !string.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase);
+                var isUser = string.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase);
 
-                Messages.Add(new UiChatMessage
+                if (isUser)
                 {
-                    Role = m.Role,
-                    Text = m.Content,
-                    ActivitySummaryText = m.ActivitySummary.Count > 0 ? string.Join("  •  ", m.ActivitySummary) : string.Empty,
-                    PendingConfirmation = isLastAssistant ? res.Data.PendingConfirmation : null,
-                    TimestampText = m.CreatedAtUtc.ToLocalTime().ToString("h:mm tt")
-                });
+                    Messages.Add(new UiChatMessage
+                    {
+                        Role = m.Role,
+                        Text = m.Content,
+                        TimestampText = m.CreatedAtUtc.ToLocalTime().ToString("h:mm tt")
+                    });
+                }
+                else
+                {
+                    var parsed = MobileMarkdownTableParser.Parse(m.Content, m.Table);
+                    Messages.Add(new UiChatMessage
+                    {
+                        Role = m.Role,
+                        Text = parsed.CleanText,
+                        ActivitySummaryText = m.ActivitySummary.Count > 0 ? string.Join("  •  ", m.ActivitySummary) : string.Empty,
+                        Tables = parsed.Tables,
+                        PendingConfirmation = isLastAssistant ? res.Data.PendingConfirmation : null,
+                        TimestampText = m.CreatedAtUtc.ToLocalTime().ToString("h:mm tt")
+                    });
+                }
             }
 
             IsEmptyState = Messages.Count == 0;
@@ -299,6 +402,13 @@ public partial class ChatViewModel : ObservableObject
                 });
             });
 
+            var locAction = MobileLocationIntentParser.Parse(text);
+            if (locAction != MobileLocationAction.None)
+            {
+                await HandleDeviceLocationCommandAsync(locAction);
+                return;
+            }
+
             var result = await _api.SendChatAsync(new FridayChatRequestDto
             {
                 SessionId = _settings.ActiveSessionId,
@@ -324,7 +434,7 @@ public partial class ChatViewModel : ObservableObject
                     ? string.Join("  •  ", payload.ActivitySummary)
                     : string.Empty;
 
-                var tableText = FormatTablePreview(payload.Table);
+                var parsed = MobileMarkdownTableParser.Parse(payload.Message, payload.Table);
 
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -335,9 +445,9 @@ public partial class ChatViewModel : ObservableObject
                     Messages.Add(new UiChatMessage
                     {
                         Role = "assistant",
-                        Text = payload.Message,
+                        Text = parsed.CleanText,
                         ActivitySummaryText = activityText,
-                        TablePreviewText = tableText,
+                        Tables = parsed.Tables,
                         PendingConfirmation = payload.PendingConfirmation,
                         IsError = payload.IsError,
                         TimestampText = DateTime.Now.ToString("h:mm tt")
@@ -406,31 +516,69 @@ public partial class ChatViewModel : ObservableObject
         });
     }
 
-    private static string FormatTablePreview(TableResultDto? table)
+    private async Task HandleDeviceLocationCommandAsync(MobileLocationAction action)
     {
-        if (table is null || table.Rows.Count == 0) return string.Empty;
-
-        var sb = new StringBuilder();
-        if (!string.IsNullOrWhiteSpace(table.Title))
-            sb.AppendLine(table.Title);
-
-        if (table.Columns.Count > 0)
-            sb.AppendLine(string.Join(" | ", table.Columns));
-
-        int maxRows = Math.Min(table.Rows.Count, 8);
-        for (int i = 0; i < maxRows; i++)
+        MobileLocationSnapshot snap = action switch
         {
-            sb.AppendLine("• " + string.Join(" | ", table.Rows[i]));
-        }
+            MobileLocationAction.StartTracking => await _location.StartTrackingAsync(),
+            MobileLocationAction.StopTracking => _location.StopTracking(),
+            MobileLocationAction.Center => _location.CurrentSnapshot.HasCoordinates
+                ? _location.CurrentSnapshot
+                : await _location.LocateOnceAsync(),
+            _ => await _location.LocateOnceAsync()
+        };
 
-        if (table.Rows.Count > maxRows)
-            sb.AppendLine($"...and {table.Rows.Count - maxRows} more row(s)");
+        var replyText = _location.FormatChatReply(action, snap);
+        var spoken = _location.FormatSpokenReply(action, snap);
+        _lastSpokenReply = spoken;
 
-        if (!string.IsNullOrWhiteSpace(table.FooterSummary))
-            sb.Append(table.FooterSummary);
+        bool showDock = action != MobileLocationAction.StopTracking;
+        bool isErrorState = snap.State is MobileLocationState.Denied or MobileLocationState.Unavailable or MobileLocationState.Error;
 
-        return sb.ToString().Trim();
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            IsMapDockVisible = showDock;
+            ApplyLocationSnapshot(snap);
+            if (action == MobileLocationAction.Center)
+            {
+                InlineMapCenterRequested?.Invoke(this, EventArgs.Empty);
+            }
+
+            CanReplayLastReply = !string.IsNullOrWhiteSpace(spoken);
+            Messages.Add(new UiChatMessage
+            {
+                Role = "assistant",
+                Text = replyText,
+                ActivitySummaryText = "Device-Only GPS  •  OpenStreetMap",
+                IsError = isErrorState,
+                TimestampText = DateTime.Now.ToString("h:mm tt")
+            });
+            IsBusy = false;
+        });
+
+        await _voice.CompleteTurnAndResumeAsync(spoken);
     }
+
+    private void OnLocationSnapshotChanged(object? sender, MobileLocationSnapshot snap)
+    {
+        MainThread.BeginInvokeOnMainThread(() => ApplyLocationSnapshot(snap));
+    }
+
+    private void ApplyLocationSnapshot(MobileLocationSnapshot snap)
+    {
+        LocationStateBadge = snap.StateCode;
+        IsLocationTracking = snap.IsTracking;
+        LocationCoordsSummary = snap.HasCoordinates
+            ? $"{snap.LatitudeDisplay}, {snap.LongitudeDisplay} ({snap.AccuracyDisplay})"
+            : snap.ErrorMessage ?? "Coordinates stay device-only";
+
+        if (snap.HasCoordinates)
+        {
+            InlineMapSnapshotReady?.Invoke(this, snap);
+        }
+    }
+
+    public MobileLocationSnapshot GetCurrentLocationSnapshot() => _location.CurrentSnapshot;
 
     private static string FallbackSpeechSummary(string markdown)
     {

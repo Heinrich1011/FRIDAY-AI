@@ -15,11 +15,17 @@ public partial class ChatPage : ContentPage
         _vm = vm;
         BindingContext = _vm;
         _vm.PropertyChanged += OnViewModelPropertyChanged;
+        _vm.InlineMapSnapshotReady += OnInlineMapSnapshotReady;
+        _vm.InlineMapCenterRequested += OnInlineMapCenterRequested;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (_vm.IsMapDockVisible)
+        {
+            InlineChatMap.InvalidateSize();
+        }
         await _vm.InitializeAsync();
     }
 
@@ -29,6 +35,41 @@ public partial class ChatPage : ContentPage
         {
             UpdateOrbAnimation(_vm.VoiceState);
         }
+        else if (e.PropertyName == nameof(ChatViewModel.IsMapDockVisible) && _vm.IsMapDockVisible)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                InlineChatMap.InvalidateSize();
+                var snap = _vm.GetCurrentLocationSnapshot();
+                if (snap.HasCoordinates && snap.Latitude.HasValue && snap.Longitude.HasValue)
+                {
+                    InlineChatMap.UpdateLocation(
+                        snap.Latitude.Value,
+                        snap.Longitude.Value,
+                        snap.AccuracyMeters,
+                        snap.IsTracking,
+                        centerMap: true);
+                }
+            });
+        }
+    }
+
+    private void OnInlineMapSnapshotReady(object? sender, MobileLocationSnapshot snap)
+    {
+        if (!snap.HasCoordinates || !snap.Latitude.HasValue || !snap.Longitude.HasValue)
+            return;
+
+        InlineChatMap.UpdateLocation(
+            snap.Latitude.Value,
+            snap.Longitude.Value,
+            snap.AccuracyMeters,
+            snap.IsTracking,
+            centerMap: true);
+    }
+
+    private void OnInlineMapCenterRequested(object? sender, EventArgs e)
+    {
+        InlineChatMap.CenterOnCurrent();
     }
 
     private void UpdateOrbAnimation(MobileVoiceState state)

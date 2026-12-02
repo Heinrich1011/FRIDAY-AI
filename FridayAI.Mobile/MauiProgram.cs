@@ -36,15 +36,20 @@ namespace FridayAI.Mobile
             builder.Services.AddSingleton<IVoiceService, DefaultVoiceService>();
 #endif
             builder.Services.AddSingleton<VoiceLoopCoordinator>();
+            builder.Services.AddSingleton<MobileLocationService>();
             builder.Services.AddSingleton<ModalErrorHandler>();
 
             builder.Services.AddSingleton<ChatViewModel>();
             builder.Services.AddSingleton<TasksViewModel>();
+            builder.Services.AddSingleton<LocationViewModel>();
+            builder.Services.AddSingleton<ProfileViewModel>();
             builder.Services.AddSingleton<SessionsViewModel>();
             builder.Services.AddSingleton<SettingsViewModel>();
 
             builder.Services.AddSingleton<ChatPage>();
             builder.Services.AddSingleton<TasksPage>();
+            builder.Services.AddSingleton<LocationPage>();
+            builder.Services.AddSingleton<ProfilePage>();
             builder.Services.AddSingleton<SessionsPage>();
             builder.Services.AddSingleton<SettingsPage>();
 

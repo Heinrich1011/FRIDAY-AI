@@ -912,6 +912,73 @@ public class FridayIntegrationTests : IDisposable
         Assert.IsType<OkObjectResult>(authorized.Result);
     }
 
+    [Fact]
+    public async Task MobileApiController_ProfileAndSessionTable_RoundTripCleanly()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FridayDbContext>();
+        var controller = BuildMobileApiController(scope, new ConfigurationBuilder().Build());
+
+        var saveRes = await controller.SaveProfile(new FRIDAY.Controllers.SaveMobileProfileRequest
+        {
+            FullName = "  Heinrich Corpuz  ",
+            PreferredName = "Heinrich",
+            BirthDate = "2001-05-14",
+            Location = "Manila, PH",
+            Occupation = "Software Engineer",
+            Education = "BS Computer Science",
+            Skills = "C#, .NET MAUI, ASP.NET Core",
+            Interests = "AI assistants, robotics",
+            Goals = "Ship FRIDAY Mobile v1.0.3",
+            Preferences = "Concise bullet and table answers",
+            CurrencyCode = "php",
+            AllowFinanceContextInAi = true,
+            AllowHealthContextInAi = false
+        }, CancellationToken.None);
+
+        var saved = Assert.IsType<FRIDAY.Controllers.MobileProfileDto>(
+            Assert.IsType<OkObjectResult>(saveRes.Result).Value);
+        Assert.Equal("Heinrich Corpuz", saved.FullName);
+        Assert.Equal("2001-05-14", saved.BirthDate);
+        Assert.Equal("PHP", saved.CurrencyCode);
+        Assert.False(saved.AllowHealthContextInAi);
+
+        var getRes = await controller.GetProfile(CancellationToken.None);
+        var fetched = Assert.IsType<FRIDAY.Controllers.MobileProfileDto>(
+            Assert.IsType<OkObjectResult>(getRes.Result).Value);
+        Assert.Equal("Manila, PH", fetched.Location);
+        Assert.Equal("C#, .NET MAUI, ASP.NET Core", fetched.Skills);
+
+        _fakeGroq.EnqueueText("Here is the schedule table.");
+        var chatRes = await controller.SendChat(new FridayChatRequest { Message = "Show table" }, CancellationToken.None);
+        var chat = Assert.IsType<FridayChatResponse>(Assert.IsType<OkObjectResult>(chatRes.Result).Value);
+
+        var assistantMsg = await db.ChatMessages
+            .Where(m => m.ChatSessionId == chat.SessionId && m.Role == "assistant")
+            .OrderByDescending(m => m.Id)
+            .FirstAsync();
+        assistantMsg.TableJson = JsonSerializer.Serialize(new TableResult
+        {
+            Title = "Weekly Tasks",
+            Columns = new List<string> { "Day", "Focus" },
+            Rows = new List<List<string>>
+            {
+                new() { "Monday", "Ship APK" },
+                new() { "Tuesday", "Verify GPS" }
+            },
+            FooterSummary = "2 planned items"
+        });
+        await db.SaveChangesAsync();
+
+        var detailRes = await controller.GetSessionDetail(chat.SessionId, CancellationToken.None);
+        var detail = Assert.IsType<FRIDAY.Controllers.MobileChatSessionDetailDto>(
+            Assert.IsType<OkObjectResult>(detailRes.Result).Value);
+        var reloadedAssistant = Assert.Single(detail.Messages, m => m.Role == "assistant");
+        Assert.NotNull(reloadedAssistant.Table);
+        Assert.Equal("Weekly Tasks", reloadedAssistant.Table!.Title);
+        Assert.Equal(2, reloadedAssistant.Table.Rows.Count);
+    }
+
     private static FRIDAY.Controllers.MobileApiController BuildMobileApiController(IServiceScope scope, IConfiguration config)
     {
         var sp = scope.ServiceProvider;

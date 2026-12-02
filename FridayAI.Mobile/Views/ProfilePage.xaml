@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FridayAI.Mobile.ViewModels"
+             x:Class="FridayAI.Mobile.Views.ProfilePage"
+             x:DataType="vm:ProfileViewModel"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*" BackgroundColor="{StaticResource FridayBg}">
+
+        <!-- Header -->
+        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{StaticResource FridaySurface}">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Padding="14,12">
+                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                    <Label Text="Personal Profile &amp; AI" Style="{StaticResource FridayTitle}" FontSize="19" />
+                    <Label Text="{Binding AiRuntimeSummary}"
+                           FontSize="11"
+                           TextColor="{StaticResource FridayMuted}"
+                           LineBreakMode="TailTruncation" />
+                </VerticalStackLayout>
+
+                <Button Grid.Column="1"
+                        Text="Reload"
+                        Command="{Binding LoadProfileCommand}"
+                        Style="{StaticResource FridaySecondaryButton}"
+                        FontSize="12"
+                        Padding="10,6"
+                        MinimumHeightRequest="38"
+                        HeightRequest="38" />
+
+                <Button Grid.Column="2"
+                        Text="Server"
+                        Command="{Binding OpenServerSettingsCommand}"
+                        Style="{StaticResource FridaySecondaryButton}"
+                        FontSize="12"
+                        Padding="10,6"
+                        MinimumHeightRequest="38"
+                        HeightRequest="38" />
+            </Grid>
+            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+        </Grid>
+
+        <!-- Scrollable Form -->
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="14" Spacing="12">
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource FridayCyanBright}"
+                                   HeightRequest="22" />
+
+                <Border IsVisible="{Binding HasStatusMessage}"
+                        Style="{StaticResource FridayCard}"
+                        Padding="12,9"
+                        BackgroundColor="#0F1E33"
+                        Stroke="{StaticResource FridayCyan}">
+                    <Label Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           TextColor="{Binding StatusColor}"
+                           LineBreakMode="WordWrap" />
+                </Border>
+
+                <!-- Personal Identity Card -->
+                <Border Style="{StaticResource FridayCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="PERSONAL INFORMATION"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="11"
+                               TextColor="{StaticResource FridayCyanBright}" />
+
+                        <Label Text="Full Name" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                            <Entry Text="{Binding FullName}" Placeholder="e.g. Heinrich John Corpuz" />
+                        </Border>
+
+                        <Label Text="Preferred Name" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                            <Entry Text="{Binding PreferredName}" Placeholder="How FRIDAY should address you" />
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Birth Date" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                                <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                                    <Entry Text="{Binding BirthDateText}" Placeholder="YYYY-MM-DD" />
+                                </Border>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                <Label Text="Currency Code" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                                <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                                    <Entry Text="{Binding CurrencyCode}" Placeholder="PHP / USD" MaxLength="10" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Label Text="Home Location" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                            <Entry Text="{Binding Location}" Placeholder="City, Country" />
+                        </Border>
+
+                        <Label Text="Occupation" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                            <Entry Text="{Binding Occupation}" Placeholder="e.g. Software Developer" />
+                        </Border>
+
+                        <Label Text="Education" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,2">
+                            <Entry Text="{Binding Education}" Placeholder="Degree / school / certifications" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Background & Assistant Preferences -->
+                <Border Style="{StaticResource FridayCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="CONTEXT FOR FRIDAY ASSISTANT"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="11"
+                               TextColor="{StaticResource FridayCyanBright}" />
+
+                        <Label Text="Skills" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                            <Editor Text="{Binding Skills}"
+                                    Placeholder="e.g. C#, .NET MAUI, Python, UI Design"
+                                    AutoSize="TextChanges"
+                                    MinimumHeightRequest="64" />
+                        </Border>
+
+                        <Label Text="Interests" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                            <Editor Text="{Binding Interests}"
+                                    Placeholder="Topics, hobbies, areas of focus"
+                                    AutoSize="TextChanges"
+                                    MinimumHeightRequest="64" />
+                        </Border>
+
+                        <Label Text="Goals" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                            <Editor Text="{Binding Goals}"
+                                    Placeholder="Your short and long-term priorities"
+                                    AutoSize="TextChanges"
+                                    MinimumHeightRequest="72" />
+                        </Border>
+
+                        <Label Text="Assistant Response Preferences" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                        <Border BackgroundColor="{StaticResource FridayBg}" Stroke="{StaticResource FridayBorder}" StrokeShape="RoundRectangle 10" Padding="10,4">
+                            <Editor Text="{Binding Preferences}"
+                                    Placeholder="How FRIDAY should format and tailor responses"
+                                    AutoSize="TextChanges"
+                                    MinimumHeightRequest="72" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- AI Privacy Controls -->
+                <Border Style="{StaticResource FridayCard}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="AI PRIVACY PERMISSIONS"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="11"
+                               TextColor="{StaticResource FridayCyanBright}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="Include Finance context in AI replies" FontFamily="OpenSansSemibold" FontSize="13" />
+                                <Label Text="Lets FRIDAY reference budgets &amp; expenses when answering." Style="{StaticResource FridaySubtitle}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding AllowFinanceContextInAi}"
+                                    OnColor="{StaticResource FridayCyan}" />
+                        </Grid>
+
+                        <BoxView HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="Include Health context in AI replies" FontFamily="OpenSansSemibold" FontSize="13" />
+                                <Label Text="Lets FRIDAY reference workouts &amp; health metrics when answering." Style="{StaticResource FridaySubtitle}" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1"
+                                    IsToggled="{Binding AllowHealthContextInAi}"
+                                    OnColor="{StaticResource FridayCyan}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Save Action -->
+                <Button Text="Save Personal Profile"
+                        Command="{Binding SaveProfileCommand}"
+                        Style="{StaticResource FridayPrimaryButton}"
+                        HorizontalOptions="Fill"
+                        HeightRequest="48" />
+
+                <!-- Server Settings Shortcut -->
+                <Button Text="Configure Server URL &amp; API Key"
+                        Command="{Binding OpenServerSettingsCommand}"
+                        Style="{StaticResource FridaySecondaryButton}"
+                        HorizontalOptions="Fill"
+                        Margin="0,0,0,12" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
+
