@@ -6,6 +6,7 @@ public sealed class AppSettingsService
     private const string MobileApiKeyKey = "friday_mobile_api_key";
     private const string ActiveSessionKey = "friday_active_session_id";
 
+    public const string DefaultCloudUrl = "https://friday-ai.onrender.com";
     public const string DefaultEmulatorUrl = "http://10.0.2.2:5200";
     public const string DefaultDesktopUrl = "http://localhost:5200";
 
@@ -17,9 +18,14 @@ public sealed class AppSettingsService
             if (!string.IsNullOrWhiteSpace(saved))
                 return NormalizeBaseUrl(saved);
 
-            return DeviceInfo.Platform == DevicePlatform.Android && DeviceInfo.DeviceType == DeviceType.Virtual
-                ? DefaultEmulatorUrl
-                : DefaultDesktopUrl;
+            if (DeviceInfo.Platform == DevicePlatform.Android)
+            {
+                return DeviceInfo.DeviceType == DeviceType.Virtual
+                    ? DefaultEmulatorUrl
+                    : DefaultCloudUrl;
+            }
+
+            return DefaultDesktopUrl;
         }
         set
         {

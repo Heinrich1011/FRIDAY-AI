@@ -58,6 +58,9 @@ public partial class TasksViewModel : ObservableObject
     public partial bool HasStatusBanner { get; set; }
 
     [ObservableProperty]
+    public partial Color StatusBannerColor { get; set; } = Color.FromArgb("#22D3EE");
+
+    [ObservableProperty]
     public partial bool IsEmpty { get; set; }
 
     public TasksViewModel(FridayApiService api)
@@ -78,6 +81,7 @@ public partial class TasksViewModel : ObservableObject
             if (!res.Success || res.Data is null)
             {
                 StatusBanner = res.ErrorMessage ?? "Could not load tasks from FRIDAY backend.";
+                StatusBannerColor = Color.FromArgb("#FCA5A5");
                 HasStatusBanner = true;
                 return;
             }
@@ -116,6 +120,7 @@ public partial class TasksViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(title))
         {
             StatusBanner = "Enter a task title first.";
+            StatusBannerColor = Color.FromArgb("#FCA5A5");
             HasStatusBanner = true;
             return;
         }
@@ -139,6 +144,7 @@ public partial class TasksViewModel : ObservableObject
             if (!res.Success)
             {
                 StatusBanner = res.ErrorMessage ?? "Failed to create task.";
+                StatusBannerColor = Color.FromArgb("#FCA5A5");
                 HasStatusBanner = true;
                 return;
             }
@@ -146,6 +152,7 @@ public partial class TasksViewModel : ObservableObject
             NewTaskTitle = string.Empty;
             NewTaskCategory = string.Empty;
             StatusBanner = $"Added \"{title}\" ({SelectedPriority}).";
+            StatusBannerColor = Color.FromArgb("#22D3EE");
             HasStatusBanner = true;
         }
         finally
@@ -164,6 +171,7 @@ public partial class TasksViewModel : ObservableObject
         if (!res.Success)
         {
             StatusBanner = res.ErrorMessage ?? "Failed to update task.";
+            StatusBannerColor = Color.FromArgb("#FCA5A5");
             HasStatusBanner = true;
             return;
         }
@@ -178,6 +186,7 @@ public partial class TasksViewModel : ObservableObject
         if (!res.Success)
         {
             StatusBanner = res.ErrorMessage ?? "Failed to delete task.";
+            StatusBannerColor = Color.FromArgb("#FCA5A5");
             HasStatusBanner = true;
             return;
         }

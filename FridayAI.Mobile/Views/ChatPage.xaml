@@ -25,6 +25,9 @@
                 </Border>
 
                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
+                    </VerticalStackLayout.GestureRecognizers>
                     <Label Text="{Binding SessionTitle}"
                            FontFamily="OpenSansSemibold"
                            FontSize="15"
@@ -32,11 +35,12 @@
                            LineBreakMode="TailTruncation"
                            MaxLines="1" />
                     <HorizontalStackLayout Spacing="5">
-                        <BoxView WidthRequest="7"
-                                 HeightRequest="7"
-                                 CornerRadius="4"
-                                 VerticalOptions="Center"
-                                 Color="{Binding BackendStatusColor}" />
+                        <Border WidthRequest="8"
+                                HeightRequest="8"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 4"
+                                VerticalOptions="Center"
+                                BackgroundColor="{Binding BackendStatusColor}" />
                         <Label Text="{Binding BackendStatusLabel}"
                                FontSize="11"
                                TextColor="{StaticResource FridayMuted}"

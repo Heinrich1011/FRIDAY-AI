@@ -22,20 +22,20 @@
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">
                         <Entry Text="{Binding BackendUrl}"
-                               Placeholder="http://10.0.2.2:5200 or https://your-friday-host"
+                               Placeholder="https://friday-ai.onrender.com"
                                Keyboard="Url" />
                     </Border>
 
                     <Label Text="Quick Presets:" FontSize="12" TextColor="{StaticResource FridayMuted}" />
                     <FlexLayout Wrap="Wrap" JustifyContent="Start">
+                        <Button Text="Render Cloud (friday-ai.onrender.com)"
+                                Command="{Binding ApplyPresetCommand}"
+                                CommandParameter="https://friday-ai.onrender.com"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                Margin="0,0,6,6" />
                         <Button Text="Android Emulator (10.0.2.2:5200)"
                                 Command="{Binding ApplyPresetCommand}"
                                 CommandParameter="http://10.0.2.2:5200"
-                                Style="{StaticResource FridaySecondaryButton}"
-                                Margin="0,0,6,6" />
-                        <Button Text="Localhost (:5200)"
-                                Command="{Binding ApplyPresetCommand}"
-                                CommandParameter="http://localhost:5200"
                                 Style="{StaticResource FridaySecondaryButton}"
                                 Margin="0,0,6,6" />
                     </FlexLayout>
@@ -46,7 +46,7 @@
                             StrokeShape="RoundRectangle 10"
                             Padding="10,4">
                         <Entry Text="{Binding MobileApiKey}"
-                               Placeholder="Leave blank unless MobileApi:ApiKey is set on server"
+                               Placeholder="Optional key (leave blank if unused)"
                                IsPassword="True" />
                     </Border>
 

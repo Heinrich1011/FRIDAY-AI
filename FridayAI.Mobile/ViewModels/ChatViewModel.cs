@@ -128,10 +128,16 @@ public partial class ChatViewModel : ObservableObject
             }
             else
             {
-                BackendStatusLabel = "Server Offline";
+                BackendStatusLabel = "Offline • Tap for Settings";
                 BackendStatusColor = Color.FromArgb("#EF4444");
             }
         });
+    }
+
+    [RelayCommand]
+    public async Task OpenSettingsAsync()
+    {
+        await Shell.Current.GoToAsync("//settings");
     }
 
     [RelayCommand]

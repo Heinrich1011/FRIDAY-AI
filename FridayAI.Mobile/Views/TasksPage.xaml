@@ -74,7 +74,7 @@
                 <Label IsVisible="{Binding HasStatusBanner}"
                        Text="{Binding StatusBanner}"
                        FontSize="12"
-                       TextColor="{StaticResource FridayCyanBright}"
+                       TextColor="{Binding StatusBannerColor}"
                        LineBreakMode="WordWrap" />
             </VerticalStackLayout>
         </Border>

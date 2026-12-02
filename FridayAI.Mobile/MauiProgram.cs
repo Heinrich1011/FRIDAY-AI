@@ -26,7 +26,7 @@ namespace FridayAI.Mobile
             builder.Services.AddSingleton<AppSettingsService>();
             builder.Services.AddSingleton(_ => new HttpClient
             {
-                Timeout = TimeSpan.FromSeconds(60)
+                Timeout = TimeSpan.FromSeconds(90)
             });
             builder.Services.AddSingleton<FridayApiService>();
 

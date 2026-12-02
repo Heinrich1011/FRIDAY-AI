@@ -95,6 +95,17 @@ public sealed class FridayApiService
             return new ApiCallResult<TResponse>(false, default, $"Invalid backend URL configured: {baseUrl}");
         }
 
+        if (DeviceInfo.Platform == DevicePlatform.Android
+            && DeviceInfo.DeviceType != DeviceType.Virtual
+            && (targetUri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                || targetUri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)))
+        {
+            return new ApiCallResult<TResponse>(
+                false,
+                default,
+                "Cannot use 'localhost' on a physical phone because it refers to the phone itself. Open Settings and set your live Render HTTPS URL (for example https://friday-ai.onrender.com).");
+        }
+
         using var req = new HttpRequestMessage(method, targetUri);
         var key = _settings.MobileApiKey;
         if (!string.IsNullOrWhiteSpace(key))
@@ -136,11 +147,17 @@ public sealed class FridayApiService
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
-            return new ApiCallResult<TResponse>(false, default, $"Timed out connecting to {baseUrl}. Check that FRIDAY is running.");
+            return new ApiCallResult<TResponse>(
+                false,
+                default,
+                $"Timed out reaching {baseUrl}. If your Render Free service is waking up from sleep, wait 30–50 seconds and try again, or verify your URL in Settings.");
         }
         catch (HttpRequestException ex)
         {
-            return new ApiCallResult<TResponse>(false, default, $"Cannot reach FRIDAY backend at {baseUrl}: {ex.Message}");
+            return new ApiCallResult<TResponse>(
+                false,
+                default,
+                $"Cannot reach FRIDAY at {baseUrl}: {ex.Message}. Check your Render URL in Settings or ensure the server is running.");
         }
         catch (Exception ex)
         {
