@@ -62,10 +62,12 @@ html, body.friday-body {
 }
 
 .friday-brand-title {
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: #fff;
-    font-size: 1.05rem;
+    font-family: 'Michroma', 'Orbitron', 'Eurostile', 'Bank Gothic', sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.14em;
+    color: #e0f2fe;
+    font-size: 0.96rem;
+    text-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
 }
 
 .friday-brand-sub {
@@ -1167,7 +1169,9 @@ textarea.form-control::placeholder {
 
 /* FRIDAY Location & Live Map HUD */
 .friday-location-heading {
-    letter-spacing: 0.06em;
+    font-family: 'Michroma', 'Orbitron', 'Eurostile', 'Bank Gothic', sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.1em;
     color: #e0f2fe;
 }
 

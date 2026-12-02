@@ -312,17 +312,19 @@ html.friday-boot-pending .friday-welcome-overlay,
 
 .welcome-friday-logo {
     margin: 0;
-    font-size: clamp(2rem, 4.4vw, 2.85rem);
-    font-weight: 800;
-    letter-spacing: 0.3em;
-    padding-left: 0.3em;
-    line-height: 1.1;
-    background: linear-gradient(90deg, #7dd3fc 0%, #ffffff 35%, #22d3ee 50%, #ffffff 65%, #7dd3fc 100%);
+    font-family: 'Michroma', 'Orbitron', 'Eurostile', 'Bank Gothic', sans-serif;
+    font-size: clamp(1.65rem, 4.2vw, 2.55rem);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    padding-left: 0.16em;
+    line-height: 1.15;
+    background: linear-gradient(90deg, #7dd3fc 0%, #ffffff 32%, #e0f2fe 50%, #ffffff 68%, #7dd3fc 100%);
     background-size: 220% 100%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    text-shadow: 0 0 26px rgba(34, 211, 238, 0.35);
+    -webkit-text-stroke: 0.45px rgba(186, 230, 253, 0.42);
+    filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.48));
     animation: welcomeLogoSweep 4.5s ease-in-out infinite;
 }
 
@@ -501,6 +503,7 @@ html.friday-boot-pending .friday-welcome-overlay,
     .welcome-stage { gap: 0.6rem; }
     .welcome-hud-core { width: 190px; height: 190px; }
     .welcome-ring-inner { display: none; }
+    .welcome-friday-logo { font-size: clamp(1.35rem, 6.2vw, 1.85rem); letter-spacing: 0.14em; padding-left: 0.14em; }
     .welcome-top-telemetry { font-size: 0.65rem; letter-spacing: 0.14em; }
     .welcome-subtitle { font-size: 0.64rem; letter-spacing: 0.15em; }
 }
