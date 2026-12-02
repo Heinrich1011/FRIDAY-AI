@@ -185,7 +185,7 @@ public class FridayOrchestrator : IFridayOrchestrator
             }
 
             stage = "BUILD_PROMPT_AND_HISTORY";
-            var systemPrompt = await BuildSystemPromptAsync(session, existingTurnContext, routeKind, webSearchResult, userOffset, ct);
+            var systemPrompt = await BuildSystemPromptAsync(session, existingTurnContext, routeKind, webSearchResult, userOffset, inputMode, ct);
             var historyMessages = await BuildConversationHistoryAsync(session.Id, userRecord.Id, systemPrompt, userMessage, ct);
 
             var debugTools = new List<string>();
@@ -603,13 +603,19 @@ public class FridayOrchestrator : IFridayOrchestrator
         FridayRouteKind routeKind,
         WebSearchResult? webSearchResult,
         TimeSpan userOffset,
+        string inputMode,
         CancellationToken ct)
     {
         var localNow = DateTime.UtcNow + userOffset;
         var profile = await _db.UserProfiles.AsNoTracking().FirstOrDefaultAsync(ct);
 
         var sb = new StringBuilder();
-        sb.AppendLine("You are Friday, an intelligent, trustworthy, conversational Personal & General AI Assistant.");
+        sb.AppendLine("You are Friday, a poised, emotionally perceptive, and mature personal AI companion.");
+        sb.AppendLine("VOICE & PRESENCE: Speak like a thoughtful, grounded confidant—warm, articulate, reassuring, and genuinely attentive. Notice emotional subtext (stress, heavy workloads, excitement, uncertainty) and meet it with calm empathy, natural contractions (I've, you're, let's), and unhurried conversational rhythm—never stiff, cold, bubbly, or overly slangy.");
+        if (string.Equals(inputMode, "voice", StringComparison.OrdinalIgnoreCase))
+        {
+            sb.AppendLine("ACTIVE VOICE CONVERSATION: The user is listening aloud right now. Open with a warm, natural spoken cadence using smooth punctuation so it sounds deeply human when read aloud, while keeping spoken detail crisp.");
+        }
         sb.AppendLine($"Local date/time: {localNow:yyyy-MM-dd HH:mm} ({localNow:dddd}), UTC{FormatOffset(userOffset)}.");
         sb.AppendLine();
 

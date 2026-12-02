@@ -56,7 +56,7 @@ public sealed class DefaultVoiceService : IVoiceService
             var options = new SpeechOptions
             {
                 Locale = enLocale,
-                Pitch = 1.0f,
+                Pitch = MobileVoiceProsody.MatureBasePitch,
                 Volume = 1.0f
             };
 

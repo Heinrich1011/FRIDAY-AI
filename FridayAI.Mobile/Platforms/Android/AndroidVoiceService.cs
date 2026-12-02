@@ -1,20 +1,29 @@
 #if ANDROID
+using System.Collections.Concurrent;
 using Android.Content;
 using Android.OS;
 using Android.Runtime;
 using Android.Speech;
+using Android.Speech.Tts;
+using AndroidTts = Android.Speech.Tts.TextToSpeech;
+using AndroidVoice = Android.Speech.Tts.Voice;
 
 namespace FridayAI.Mobile.Services;
 
 /// <summary>
-/// Native Android SpeechRecognizer + MAUI TextToSpeech service for persistent hands-free Voice Mode.
+/// Native Android SpeechRecognizer + Native Android TextToSpeech service for persistent hands-free Voice Mode.
+/// Selects warm neural/high-quality English voices and applies matured pitch/rate emotional prosody per sentence.
 /// Always manages SpeechRecognizer lifecycle on Android MainThread.
 /// </summary>
 public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IRecognitionListener
 {
     private SpeechRecognizer? _recognizer;
+    private AndroidTts? _tts;
+    private TtsProgressBridge? _ttsListener;
+    private Task<bool>? _ttsInitTask;
     private CancellationTokenSource? _speakCts;
     private readonly SemaphoreSlim _ttsGate = new(1, 1);
+    private readonly ConcurrentDictionary<string, TaskCompletionSource<bool>> _pendingUtterances = new();
     private bool _expectingResult;
     private bool _disposed;
 
@@ -105,7 +114,8 @@ public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IReco
 
     public async Task SpeakAsync(string text, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(text)) return;
+        var segments = MobileVoiceProsody.BuildSegments(text);
+        if (segments.Count == 0) return;
 
         await _ttsGate.WaitAsync(ct);
         try
@@ -113,20 +123,30 @@ public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IReco
             _speakCts?.Cancel();
             _speakCts?.Dispose();
             _speakCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var token = _speakCts.Token;
 
-            var locales = await TextToSpeech.Default.GetLocalesAsync();
+            IsSpeaking = true;
+
+            bool nativeReady = await EnsureNativeTtsInitializedAsync(token);
+            if (nativeReady && _tts is not null)
+            {
+                await SpeakExpressiveAndroidAsync(segments, token);
+                return;
+            }
+
+            // Fallback to MAUI TextToSpeech with warmer pitch if native TTS init fails
+            var locales = await Microsoft.Maui.Media.TextToSpeech.Default.GetLocalesAsync();
             var enLocale = locales.FirstOrDefault(l =>
                 l.Language.StartsWith("en", StringComparison.OrdinalIgnoreCase));
 
             var options = new SpeechOptions
             {
                 Locale = enLocale,
-                Pitch = 1.0f,
+                Pitch = MobileVoiceProsody.MatureBasePitch,
                 Volume = 1.0f
             };
 
-            IsSpeaking = true;
-            await TextToSpeech.Default.SpeakAsync(text, options, _speakCts.Token);
+            await Microsoft.Maui.Media.TextToSpeech.Default.SpeakAsync(text, options, token);
         }
         catch (System.OperationCanceledException)
         {
@@ -149,6 +169,278 @@ public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IReco
         {
             // Ignore cancellation race
         }
+
+        try
+        {
+            _tts?.Stop();
+        }
+        catch
+        {
+            // Ignore engine stop race
+        }
+
+        foreach (var kvp in _pendingUtterances)
+        {
+            if (_pendingUtterances.TryRemove(kvp.Key, out var tcs))
+                tcs.TrySetCanceled();
+        }
+    }
+
+    private Task<bool> EnsureNativeTtsInitializedAsync(CancellationToken ct)
+    {
+        if (_ttsInitTask is { IsCompletedSuccessfully: true } && _ttsInitTask.Result)
+            return _ttsInitTask;
+
+        var initTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ttsInitTask = initTcs.Task;
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (_disposed)
+            {
+                initTcs.TrySetResult(false);
+                return;
+            }
+
+            try
+            {
+                DisposeNativeTtsInternal();
+                var initBridge = new TtsInitBridge(success =>
+                {
+                    if (success && _tts is not null)
+                    {
+                        ConfigurePreferredMatureVoice(_tts);
+                    }
+                    initTcs.TrySetResult(success);
+                });
+
+                _ttsListener = new TtsProgressBridge(this);
+                _tts = new AndroidTts(Android.App.Application.Context, initBridge);
+                _tts.SetOnUtteranceProgressListener(_ttsListener);
+            }
+            catch
+            {
+                initTcs.TrySetResult(false);
+            }
+        });
+
+        return WaitWithInitResetAsync(initTcs.Task, TimeSpan.FromSeconds(4), ct);
+    }
+
+    private async Task<bool> WaitWithInitResetAsync(Task<bool> task, TimeSpan timeout, CancellationToken ct)
+    {
+        using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var delayTask = Task.Delay(timeout, delayCts.Token);
+        var winner = await Task.WhenAny(task, delayTask);
+        if (winner == task)
+        {
+            delayCts.Cancel();
+            bool ok = await task;
+            if (!ok) _ttsInitTask = null;
+            return ok;
+        }
+        _ttsInitTask = null;
+        ct.ThrowIfCancellationRequested();
+        return false;
+    }
+
+    private async Task SpeakExpressiveAndroidAsync(IReadOnlyList<VoiceSpeechSegment> segments, CancellationToken ct)
+    {
+        var tts = _tts;
+        if (tts is null) return;
+
+        foreach (var segment in segments)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            var utteranceId = $"friday_{Guid.NewGuid():N}";
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _pendingUtterances[utteranceId] = tcs;
+
+            try
+            {
+                tts.SetPitch(segment.Pitch);
+                tts.SetSpeechRate(segment.Rate);
+
+                var bundle = new Bundle();
+                bundle.PutFloat(AndroidTts.Engine.KeyParamVolume, 1.0f);
+
+                var enqueueStatus = tts.Speak(segment.Text, QueueMode.Flush, bundle, utteranceId);
+                if (enqueueStatus == Android.Speech.Tts.OperationResult.Error)
+                {
+                    break;
+                }
+
+                using var reg = ct.Register(() =>
+                {
+                    try { tts.Stop(); } catch { }
+                    tcs.TrySetCanceled(ct);
+                });
+
+                int timeoutMs = Math.Clamp(segment.Text.Length * 115 + 4500, 6500, 32000);
+                var timeoutTask = Task.Delay(timeoutMs, ct);
+                var completed = await Task.WhenAny(tcs.Task, timeoutTask);
+                if (completed == timeoutTask)
+                {
+                    try { tts.Stop(); } catch { }
+                }
+                else
+                {
+                    await tcs.Task;
+                }
+            }
+            finally
+            {
+                _pendingUtterances.TryRemove(utteranceId, out _);
+            }
+
+            if (segment.PauseAfterMs > 0)
+            {
+                await Task.Delay(segment.PauseAfterMs, ct);
+            }
+        }
+    }
+
+    private static void ConfigurePreferredMatureVoice(AndroidTts tts)
+    {
+        try
+        {
+            var targetLocale = Java.Util.Locale.Us ?? Java.Util.Locale.English;
+            if (targetLocale is not null)
+            {
+                tts.SetLanguage(targetLocale);
+            }
+
+            var voices = tts.Voices;
+            if (voices is null || voices.Count == 0) return;
+
+            AndroidVoice? bestVoice = null;
+            int bestScore = int.MinValue;
+
+            foreach (var v in voices)
+            {
+                if (v?.Locale is null) continue;
+                var lang = v.Locale.Language ?? string.Empty;
+                if (!lang.StartsWith("en", StringComparison.OrdinalIgnoreCase)) continue;
+
+                var features = v.Features;
+                if (features is not null && features.Contains("notInstalled")) continue;
+
+                var nameLower = (v.Name ?? string.Empty).ToLowerInvariant();
+                var tagLower = v.Locale.ToLanguageTag()?.ToLowerInvariant() ?? string.Empty;
+
+                int score = 0;
+                if (v.Quality >= VoiceQuality.VeryHigh) score += 26;
+                else if (v.Quality >= VoiceQuality.High) score += 18;
+                else if (v.Quality >= VoiceQuality.Normal) score += 8;
+
+                if (!v.IsNetworkConnectionRequired) score += 12;
+
+                if (tagLower == "en-us") score += 10;
+                else if (tagLower == "en-gb") score += 9;
+                else if (tagLower == "en-ph" || tagLower == "en-ca") score += 6;
+
+                // Prefer warm, poised female / natural neural Google & OEM English voices
+                if (nameLower.Contains("sfg") || nameLower.Contains("tpc") || nameLower.Contains("tpf")
+                    || nameLower.Contains("iob") || nameLower.Contains("gba") || nameLower.Contains("fis")
+                    || nameLower.Contains("female") || nameLower.Contains("aria") || nameLower.Contains("ava")
+                    || nameLower.Contains("emma") || nameLower.Contains("jenny") || nameLower.Contains("sonia"))
+                    score += 24;
+
+                if (nameLower.Contains("neural") || nameLower.Contains("natural") || nameLower.Contains("wavenet"))
+                    score += 14;
+
+                if (nameLower.Contains("espeak") || nameLower.Contains("pico"))
+                    score -= 40;
+                else if (nameLower.Contains("male") && !nameLower.Contains("female"))
+                    score -= 12;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestVoice = v;
+                }
+            }
+
+            if (bestVoice is not null)
+            {
+                tts.SetVoice(bestVoice);
+            }
+        }
+        catch
+        {
+            // Keep default engine voice cleanly if device OEM forbids voice enumeration
+        }
+    }
+
+    private void OnUtteranceCompleted(string? utteranceId)
+    {
+        if (!string.IsNullOrEmpty(utteranceId) && _pendingUtterances.TryRemove(utteranceId, out var tcs))
+        {
+            tcs.TrySetResult(true);
+        }
+    }
+
+    private void OnUtteranceStopped(string? utteranceId)
+    {
+        if (!string.IsNullOrEmpty(utteranceId) && _pendingUtterances.TryRemove(utteranceId, out var tcs))
+        {
+            tcs.TrySetCanceled();
+        }
+    }
+
+    private void DisposeNativeTtsInternal()
+    {
+        if (_tts is not null)
+        {
+            try
+            {
+                _tts.Stop();
+                _tts.Shutdown();
+            }
+            catch
+            {
+                // Ignore cleanup exceptions
+            }
+            finally
+            {
+                _tts.Dispose();
+                _tts = null;
+            }
+        }
+
+        _ttsListener?.Dispose();
+        _ttsListener = null;
+    }
+
+    private sealed class TtsInitBridge : Java.Lang.Object, AndroidTts.IOnInitListener
+    {
+        private readonly Action<bool> _onInit;
+        public TtsInitBridge(Action<bool> onInit) => _onInit = onInit;
+        public void OnInit([GeneratedEnum] Android.Speech.Tts.OperationResult status)
+            => _onInit(status == Android.Speech.Tts.OperationResult.Success);
+    }
+
+    private sealed class TtsProgressBridge : UtteranceProgressListener
+    {
+        private readonly AndroidVoiceService _owner;
+        public TtsProgressBridge(AndroidVoiceService owner) => _owner = owner;
+
+        public override void OnStart(string? utteranceId) { }
+
+        public override void OnDone(string? utteranceId)
+            => _owner.OnUtteranceCompleted(utteranceId);
+
+        public override void OnStop(string? utteranceId, bool interrupted)
+            => _owner.OnUtteranceStopped(utteranceId);
+
+#pragma warning disable CS0672
+        public override void OnError(string? utteranceId)
+            => _owner.OnUtteranceCompleted(utteranceId);
+#pragma warning restore CS0672
+
+        public override void OnError(string? utteranceId, [GeneratedEnum] TextToSpeechError errorCode)
+            => _owner.OnUtteranceCompleted(utteranceId);
     }
 
     private void DestroyRecognizerOnMainThread()
@@ -260,7 +552,11 @@ public sealed class AndroidVoiceService : Java.Lang.Object, IVoiceService, IReco
             _disposed = true;
             _speakCts?.Cancel();
             _speakCts?.Dispose();
-            MainThread.BeginInvokeOnMainThread(DestroyRecognizerOnMainThread);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                DestroyRecognizerOnMainThread();
+                DisposeNativeTtsInternal();
+            });
         }
         base.Dispose(disposing);
     }

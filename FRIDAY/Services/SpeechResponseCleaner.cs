@@ -37,7 +37,7 @@ public static partial class SpeechResponseCleaner
             var errClean = StripMarkdownAndTables(markdownText ?? string.Empty);
             if (string.IsNullOrWhiteSpace(errClean) || ContainsInternalDiagnosticNoise(errClean))
             {
-                return "Friday couldn't process that request right now.";
+                return "I ran into a brief issue handling that just now. Let's try again in a moment.";
             }
             return TruncateForSpeech(errClean, 360);
         }
@@ -68,7 +68,7 @@ public static partial class SpeechResponseCleaner
 
         if (string.IsNullOrWhiteSpace(cleanedBody))
         {
-            return "Done.";
+            return "All taken care of.";
         }
 
         // Summarize lengthy technical/general replies into concise, natural 2-3 sentence speech
@@ -297,6 +297,10 @@ public static partial class SpeechResponseCleaner
         {
             s = Regex.Replace(s, pattern, "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
+
+        // Turn em-dashes / spaced hyphens into gentle breath pauses for warmer TTS phrasing
+        s = Regex.Replace(s, @"\s*(?:—|–)\s*", ", ", RegexOptions.CultureInvariant);
+        s = Regex.Replace(s, @"\s+--?\s+", ", ", RegexOptions.CultureInvariant);
 
         // Remove common UI emojis so TTS doesn't spell out symbols awkwardly
         s = Regex.Replace(s, @"[\uD83C-\uDBFF\uDC00-\uDFFF]+|[\u2600-\u27BF]+", " ");

@@ -979,6 +979,32 @@ public class FridayIntegrationTests : IDisposable
         Assert.Equal(2, reloadedAssistant.Table.Rows.Count);
     }
 
+    [Fact]
+    public async Task SpeechResponseCleaner_NormalizesBreathPausesAndOrchestratorIncludesWarmVoicePersona()
+    {
+        var withEmDash = "Take a breath — you're doing better than you think.";
+        var cleaned = SpeechResponseCleaner.CleanForSpeech(withEmDash);
+        Assert.DoesNotContain("—", cleaned);
+        Assert.Contains("Take a breath, you're doing better than you think.", cleaned);
+        Assert.Equal("All taken care of.", SpeechResponseCleaner.CleanForSpeech(string.Empty));
+
+        using var scope = _provider.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<IFridayOrchestrator>();
+        _fakeGroq.EnqueueText("Take your time tonight, I've already lined up what matters most for tomorrow.");
+
+        var reply = await orchestrator.ProcessMessageAsync(new FridayChatRequest
+        {
+            Message = "I feel pretty tired with all these deadlines.",
+            InputMode = "voice"
+        }, CancellationToken.None);
+
+        Assert.False(reply.IsError);
+        Assert.True(_fakeGroq.LastMessages.Count >= 2);
+        var sysPrompt = _fakeGroq.LastMessages[0].Content ?? string.Empty;
+        Assert.Contains("emotionally perceptive", sysPrompt);
+        Assert.Contains("ACTIVE VOICE CONVERSATION", sysPrompt);
+    }
+
     private static FRIDAY.Controllers.MobileApiController BuildMobileApiController(IServiceScope scope, IConfiguration config)
     {
         var sp = scope.ServiceProvider;

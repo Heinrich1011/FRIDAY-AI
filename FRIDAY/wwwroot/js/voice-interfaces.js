@@ -237,6 +237,7 @@
             this._speaking = false;
             this._cachedVoices = [];
             this._chromeResumeTimer = null;
+            this._pauseTimer = null;
         }
 
         unlockOnGesture() {
@@ -286,7 +287,7 @@
             });
         }
 
-        selectPreferredVoice({ preference = "female", lang = "en", customVoiceUri = null } = {}) {
+        selectPreferredVoice({ preference = "warm", lang = "en", customVoiceUri = null } = {}) {
             const voices = (this._cachedVoices && this._cachedVoices.length > 0)
                 ? this._cachedVoices
                 : (this.isSupported() ? global.speechSynthesis.getVoices() : []);
@@ -306,15 +307,16 @@
                 return pool.find(v => v.default) || pool[0];
             }
 
-            const femaleHints = [
-                "female", "zira", "aria", "jenny", "sonia", "libby", "hazel", "sara",
-                "samantha", "victoria", "karen", "moira", "tessa", "serena", "eva",
-                "emma", "ava", "claire", "kate", "allison", "google us english",
-                "google uk english female", "natasha", "clara"
+            const warmNaturalFemaleHints = [
+                "ava", "emma", "sonia", "libby", "serena", "allison", "aria", "jenny",
+                "clara", "natasha", "samantha", "victoria", "karen", "moira", "tessa",
+                "claire", "kate", "google uk english female", "google us english"
             ];
+            const legacyFemaleHints = ["female", "zira", "hazel", "sara", "eva"];
             const maleHints = [
-                "male", "david", "mark", "george", "daniel", "guy", "ryan", "christopher",
-                "eric", "alex", "fred", "james", "thomas", "arthur", "google uk english male", "rishi"
+                "male", "arthur", "andrew", "ryan", "guy", "brian", "daniel", "george",
+                "david", "mark", "christopher", "eric", "alex", "fred", "james", "thomas",
+                "google uk english male", "rishi"
             ];
 
             let bestVoice = null;
@@ -325,12 +327,21 @@
                 const voiceLangLower = String(v.lang || "").toLowerCase();
                 let score = 0;
 
-                if (femaleHints.some(h => nameLower.includes(h))) score += 45;
-                if (maleHints.some(h => nameLower.includes(h))) score -= 65;
-                if (nameLower.includes("natural") || nameLower.includes("neural") || nameLower.includes("online")) score += 12;
+                if (preference === "male") {
+                    if (maleHints.some(h => nameLower.includes(h))) score += 48;
+                    if (warmNaturalFemaleHints.some(h => nameLower.includes(h)) || legacyFemaleHints.some(h => nameLower.includes(h))) score -= 55;
+                } else {
+                    if (warmNaturalFemaleHints.some(h => nameLower.includes(h))) score += 52;
+                    else if (legacyFemaleHints.some(h => nameLower.includes(h))) score += 16;
+                    if (maleHints.some(h => nameLower.includes(h))) score -= 65;
+                }
+
+                if (nameLower.includes("natural") || nameLower.includes("neural") || nameLower.includes("online") || nameLower.includes("multilingual")) {
+                    score += 26;
+                }
                 if (voiceLangLower === "en-us") score += 8;
-                else if (voiceLangLower === "en-gb" || voiceLangLower === "en-ph") score += 6;
-                if (v.localService) score += 3;
+                else if (voiceLangLower === "en-gb") score += 8;
+                else if (voiceLangLower === "en-ph") score += 6;
                 if (v.default) score += 2;
 
                 if (score > bestScore) {
@@ -340,6 +351,70 @@
             }
 
             return bestVoice || pool.find(v => v.default) || pool[0];
+        }
+
+        _buildExpressiveSegments(cleanText, preference) {
+            const prepared = String(cleanText || "")
+                .replace(/\s*(?:—|–)\s*/g, ", ")
+                .replace(/\s+--?\s+/g, ", ")
+                .replace(/;/g, ", ")
+                .replace(/\s{2,}/g, " ")
+                .trim();
+
+            if (!prepared) return [];
+
+            const rawParts = prepared.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+            const basePitch = preference === "male" ? 0.90 : 0.92;
+            const baseRate = 0.91;
+
+            const empatheticRe = /\b(sorry|apolog|unfortunately|couldn't|cannot|unable|overdue|late|missed|stress|overwhelm|careful|issue|error|problem|worry|tough|hard|concern|hope|remember|breathe|take care|denied|offline)\b/i;
+            const warmPositiveRe = /\b(great|glad|happy|wonderful|awesome|proud|congrat|well done|completed|finished|saved|welcome|good morning|good afternoon|good evening|thank|pleasure|ready|excited|nice)\b/i;
+
+            const segments = rawParts.map((sentence) => {
+                let pitch = basePitch;
+                let rate = baseRate;
+                let pauseMs = 175;
+
+                const isQuestion = sentence.endsWith("?");
+                const hasEllipsis = sentence.includes("...");
+                const isExclamation = sentence.endsWith("!");
+
+                if (empatheticRe.test(sentence)) {
+                    pitch -= 0.025;
+                    rate -= 0.045;
+                    pauseMs = 225;
+                } else if (warmPositiveRe.test(sentence)) {
+                    pitch += 0.02;
+                    rate += 0.01;
+                    pauseMs = 170;
+                }
+
+                if (isQuestion) {
+                    pitch += 0.035;
+                    rate -= 0.01;
+                    pauseMs = Math.max(pauseMs, 210);
+                } else if (isExclamation) {
+                    pitch += 0.015;
+                    pauseMs = Math.max(pauseMs, 185);
+                }
+
+                if (hasEllipsis) {
+                    rate -= 0.025;
+                    pauseMs = Math.max(pauseMs, 250);
+                }
+
+                return {
+                    text: sentence,
+                    pitch: Math.max(0.85, Math.min(0.98, pitch)),
+                    rate: Math.max(0.83, Math.min(0.96, rate)),
+                    pauseAfterMs: pauseMs
+                };
+            });
+
+            if (segments.length > 0) {
+                segments[segments.length - 1].pauseAfterMs = 0;
+            }
+            return segments;
         }
 
         async speak(text, options = {}) {
@@ -362,70 +437,105 @@
             await this.getVoicesAsync();
             if (runId !== this._speakRunId) return false;
 
-            const utterance = new global.SpeechSynthesisUtterance(cleanText);
+            const preference = options.voicePreference || "warm";
             const selectedVoice = this.selectPreferredVoice({
-                preference: options.voicePreference || "female",
+                preference,
                 lang: options.lang || "en",
                 customVoiceUri: options.customVoiceUri || null
             });
 
-            if (selectedVoice) {
-                utterance.voice = selectedVoice;
-                utterance.lang = selectedVoice.lang || options.lang || "en-US";
-            } else {
-                utterance.lang = options.lang || "en-US";
+            const segments = this._buildExpressiveSegments(cleanText, preference);
+            if (segments.length === 0) {
+                options.onEnd?.();
+                return false;
             }
 
-            utterance.rate = typeof options.rate === "number" ? options.rate : 1.02;
-            utterance.pitch = typeof options.pitch === "number" ? options.pitch : 1.03;
+            let startedNotified = false;
 
-            utterance.onstart = () => {
+            const speakSegment = (index) => {
                 if (runId !== this._speakRunId) return;
-                this._speaking = true;
-                this._startChromeKeepAlive();
-                options.onStart?.(selectedVoice?.name || "System Default");
-            };
-
-            utterance.onend = () => {
-                if (runId !== this._speakRunId) return;
-                this._stopChromeKeepAlive();
-                this._speaking = false;
-                options.onEnd?.();
-            };
-
-            utterance.onerror = (event) => {
-                if (runId !== this._speakRunId) return;
-                this._stopChromeKeepAlive();
-                this._speaking = false;
-                const errType = String(event?.error || "").toLowerCase();
-                if (errType === "canceled" || errType === "interrupted") {
+                if (index >= segments.length) {
+                    this._stopChromeKeepAlive();
+                    this._speaking = false;
                     options.onEnd?.();
                     return;
                 }
-                if (errType === "not-allowed") {
-                    options.onError?.({
-                        code: "autoplay-blocked",
-                        message: "Browser blocked automatic voice playback before interaction."
-                    });
-                    return;
-                }
-                options.onError?.({
-                    code: "tts-error",
-                    message: "Unable to play voice audio right now."
-                });
-            };
 
-            setTimeout(() => {
-                if (runId !== this._speakRunId) return;
+                const seg = segments[index];
+                const utterance = new global.SpeechSynthesisUtterance(seg.text);
+                if (selectedVoice) {
+                    utterance.voice = selectedVoice;
+                    utterance.lang = selectedVoice.lang || options.lang || "en-US";
+                } else {
+                    utterance.lang = options.lang || "en-US";
+                }
+
+                utterance.rate = typeof options.rate === "number" ? options.rate : seg.rate;
+                utterance.pitch = typeof options.pitch === "number" ? options.pitch : seg.pitch;
+
+                utterance.onstart = () => {
+                    if (runId !== this._speakRunId) return;
+                    this._speaking = true;
+                    this._startChromeKeepAlive();
+                    if (!startedNotified) {
+                        startedNotified = true;
+                        options.onStart?.(selectedVoice?.name || "System Default");
+                    }
+                };
+
+                utterance.onend = () => {
+                    if (runId !== this._speakRunId) return;
+                    if (index >= segments.length - 1) {
+                        this._stopChromeKeepAlive();
+                        this._speaking = false;
+                        options.onEnd?.();
+                        return;
+                    }
+
+                    const pause = seg.pauseAfterMs || 150;
+                    this._pauseTimer = setTimeout(() => {
+                        this._pauseTimer = null;
+                        speakSegment(index + 1);
+                    }, pause);
+                };
+
+                utterance.onerror = (event) => {
+                    if (runId !== this._speakRunId) return;
+                    this._stopChromeKeepAlive();
+                    this._speaking = false;
+                    const errType = String(event?.error || "").toLowerCase();
+                    if (errType === "canceled" || errType === "interrupted") {
+                        options.onEnd?.();
+                        return;
+                    }
+                    if (errType === "not-allowed") {
+                        options.onError?.({
+                            code: "autoplay-blocked",
+                            message: "Browser blocked automatic voice playback before interaction."
+                        });
+                        return;
+                    }
+                    options.onError?.({
+                        code: "tts-error",
+                        message: "Unable to play voice audio right now."
+                    });
+                };
+
                 try {
                     global.speechSynthesis.speak(utterance);
                 } catch {
+                    this._stopChromeKeepAlive();
                     this._speaking = false;
                     options.onError?.({
                         code: "tts-error",
                         message: "Unable to play voice audio right now."
                     });
                 }
+            };
+
+            setTimeout(() => {
+                if (runId !== this._speakRunId) return;
+                speakSegment(0);
             }, 40);
 
             return true;
@@ -433,6 +543,10 @@
 
         stop() {
             this._speakRunId++;
+            if (this._pauseTimer !== null) {
+                clearTimeout(this._pauseTimer);
+                this._pauseTimer = null;
+            }
             this._stopChromeKeepAlive();
             this._speaking = false;
             if (this.isSupported()) {
@@ -487,9 +601,9 @@
 
             let cleaned = this.sanitizeText(rawMsg);
             if (!cleaned && responseObj.chart && responseObj.chart.title) {
-                cleaned = `Here is the chart for ${this.sanitizeText(responseObj.chart.title)}.`;
+                cleaned = `I have prepared the chart for ${this.sanitizeText(responseObj.chart.title)}.`;
             }
-            return cleaned || "Done.";
+            return cleaned || "All taken care of.";
         },
 
         sanitizeText(input) {
@@ -535,6 +649,8 @@
                 .replace(/\b(?:CorrelationId|SessionId|PendingConfirmation|GroqLlmClient|FridayOrchestrator|FridayMcpClient|StackTrace|gsk_[A-Za-z0-9_-]+)\b/gi, "")
                 .replace(/`/g, "")
                 .replace(/[*_~#>]/g, " ")
+                .replace(/\s*(?:—|–)\s*/g, ", ")
+                .replace(/\s+--?\s+/g, ", ")
                 .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]/g, " ")
                 .replace(/\s{2,}/g, " ")
                 .trim();
