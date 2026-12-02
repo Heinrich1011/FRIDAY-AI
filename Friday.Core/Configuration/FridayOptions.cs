@@ -34,3 +34,13 @@ public class ExternalMcpServerOptions
     public bool Enabled { get; set; }
 }
 
+public class MapOptions
+{
+    public const string SectionName = "Map";
+
+    public string TileUrl { get; set; } = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    public string Attribution { get; set; } = "© OpenStreetMap contributors";
+    public int DefaultZoom { get; set; } = 16;
+    public int MaxZoom { get; set; } = 19;
+}
+

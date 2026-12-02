@@ -1,11 +1,15 @@
 ﻿@using System.Text.Json
+@using Friday.Core.Configuration
+@using Microsoft.Extensions.Options
+@inject IOptions<MapOptions> MapOpts
 @model ChatWorkspaceViewModel
 @{
     ViewData["Title"] = "Friday Assistant";
     var jsonOpts = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    var mapCfg = MapOpts.Value;
 }
 
-@if (!Model.ActiveSessionId.HasValue)
+@if (!Model.SkipWelcomeOverlay)
 {
     @await Html.PartialAsync("_WelcomeOverlay")
 }
@@ -21,7 +25,7 @@
         </div>
 
         <div class="d-grid gap-2 mb-3">
-            <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-light fw-semibold">
+            <a asp-controller="Home" asp-action="Index" asp-route-newChat="true" id="newConversationBtn" class="btn btn-sm btn-outline-light fw-semibold">
                 + New Conversation
             </a>
         </div>
@@ -80,6 +84,9 @@
         </div>
 
         <div class="pt-3 mt-2 border-top border-secondary border-opacity-25 small text-secondary">
+            <div class="mb-2">
+                <partial name="_DownloadApkBlock" model="@("sidebar")" />
+            </div>
             <div class="d-flex align-items-center justify-content-between mb-1">
                 <span>Groq Reasoning</span>
                 @if (Model.IsGroqConfigured)
@@ -117,34 +124,138 @@
                 </div>
             </div>
             <div class="chat-stage-actions d-flex align-items-center gap-2 flex-wrap">
-                <div class="friday-mode-switch" role="tablist" aria-label="Interaction mode">
-                    <button type="button"
-                            class="friday-mode-btn active"
-                            id="modeTextBtn"
-                            role="tab"
-                            aria-selected="true"
-                            aria-controls="chatMessages">
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                            <path d="M2 2.5A1.5 1.5 0 0 1 3.5 1h9A1.5 1.5 0 0 1 14 2.5v7A1.5 1.5 0 0 1 12.5 11H6l-3 2.5V11h-.5A1.5 1.5 0 0 1 1 9.5v-7z" />
-                        </svg>
-                        <span>Text Chat</span>
-                    </button>
-                    <button type="button"
-                            class="friday-mode-btn"
-                            id="modeVoiceBtn"
-                            role="tab"
-                            aria-selected="false"
-                            aria-controls="voiceWorkspace">
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                            <path d="M8 10a2.5 2.5 0 0 0 2.5-2.5V3.5a2.5 2.5 0 0 0-5 0v4A2.5 2.5 0 0 0 8 10" />
-                            <path d="M12.5 7.5a.5.5 0 0 1 1 0A5.5 5.5 0 0 1 8.5 13v2h2a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1h2v-2A5.5 5.5 0 0 1 2.5 7.5a.5.5 0 0 1 1 0 4.5 4.5 0 1 0 9 0" />
-                        </svg>
-                        <span>Voice Mode</span>
-                    </button>
-                </div>
+                <button type="button"
+                        class="friday-voice-master-btn"
+                        id="voiceModeMasterToggle"
+                        role="switch"
+                        aria-checked="false"
+                        aria-label="Toggle persistent Voice Mode">
+                    <span class="voice-master-dot" aria-hidden="true"></span>
+                    <span class="voice-master-label">VOICE MODE:</span>
+                    <span class="voice-master-pill" id="voiceModeTogglePill">OFF</span>
+                </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" id="clearChatBtn" title="Clear this conversation">
                     Clear<span class="d-none d-sm-inline"> Conversation</span>
                 </button>
+            </div>
+        </div>
+
+        <!-- Persistent Live Voice Mode HUD (shown whenever Voice Mode is ON or displaying voice status) -->
+        <div class="voice-live-hud d-none" id="voiceLiveHud" data-voice-state="OFF" aria-label="Persistent Voice Mode Status">
+            <div class="voice-live-hud-top">
+                <div class="voice-live-left">
+                    <div class="voice-orb-mini" id="voiceOrbRing" data-voice-state="OFF">
+                        <div class="voice-orb-halo" aria-hidden="true"></div>
+                        <img src="~/images/friday-logo.jpg" alt="FRIDAY Voice" class="voice-orb-avatar-mini" asp-append-version="true" />
+                    </div>
+                    <div class="voice-live-meta">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="voice-status-badge mb-0" id="voiceStatusBadge" role="status" aria-live="polite">
+                                ● Voice Mode: OFF
+                            </span>
+                            <span class="voice-telemetry-label" id="voiceTelemetryBadge">Standby Visualizer</span>
+                        </div>
+                        <div class="voice-status-sub mt-1" id="voiceStatusSub">
+                            Turn VOICE MODE ON to speak continuously with FRIDAY.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="voice-live-wave-wrap">
+                    <canvas id="voiceVisualizerCanvas" class="voice-visualizer-canvas-compact" aria-label="Voice activity waveform"></canvas>
+                </div>
+
+                <div class="voice-live-controls">
+                    <button type="button" class="voice-stop-btn d-none" id="voiceStopSpeakingBtn" aria-label="Stop FRIDAY from speaking">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <rect x="3" y="3" width="10" height="10" rx="1.5" />
+                        </svg>
+                        <span>Stop Speaking</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary voice-mute-btn" id="voiceMuteBtn" aria-pressed="false" title="Mute or unmute spoken voice replies while keeping Voice Mode active">
+                        <span id="voiceMuteLabel">Mute Audio</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" id="voiceReplayBtn" disabled title="Replay last spoken reply">
+                        Replay
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-warning d-none" id="voiceRetryMicBtn">
+                        Retry Mic
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="voiceTurnOffBtn" title="Turn Voice Mode OFF">
+                        Turn OFF
+                    </button>
+                </div>
+            </div>
+
+            <div class="voice-live-hud-bottom">
+                <div class="voice-live-transcript">
+                    <span class="voice-io-label me-1 mb-0">HEARD:</span>
+                    <span class="voice-transcript-text text-secondary" id="voiceTranscriptText" aria-live="polite">
+                        Waiting for your voice...
+                    </span>
+                </div>
+                <div class="voice-picker-wrap">
+                    <select id="voicePreferenceSelect" class="form-select form-select-sm w-auto" aria-label="FRIDAY voice selection">
+                        <option value="female" selected>Female Voice (Auto)</option>
+                        <option value="default">System Default</option>
+                    </select>
+                    <span class="voice-active-name" id="voiceActiveNameLabel">Voice: Selecting...</span>
+                </div>
+            </div>
+
+            <div class="alert alert-danger bg-danger bg-opacity-10 border-danger border-opacity-50 text-light small py-1 px-2 mt-2 mb-0 d-none" id="voiceErrorBanner" role="alert">
+                <span id="voiceErrorText"></span>
+            </div>
+        </div>
+
+        <!-- Inline Interactive Location HUD Dock (hidden until triggered by a Location command) -->
+        <div class="home-location-dock d-none" id="homeLocationWidget" aria-label="Live Location Map Panel">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="nav-dot"></span>
+                    <span class="fw-bold small text-info" style="letter-spacing:0.05em;">FRIDAY LOCATION</span>
+                    <span id="homeLocStatusBadge"
+                          class="friday-loc-status-pill"
+                          data-location-state="LOCATION_DISABLED"
+                          role="status"
+                          aria-live="polite">
+                        Location Status: Inactive
+                    </span>
+                    <span id="homeLocTrackingBadge" class="friday-tracking-pill">Tracking: OFF</span>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <button type="button" id="homeLocateMeBtn" class="btn btn-sm btn-friday-location-primary py-1 px-2">Locate Me</button>
+                    <button type="button" id="homeStartTrackBtn" class="btn btn-sm btn-friday-location-track py-1 px-2">Start Tracking</button>
+                    <button type="button" id="homeStopTrackBtn" class="btn btn-sm btn-friday-location-stop py-1 px-2" disabled>Stop Tracking</button>
+                    <button type="button" id="homeCenterMapBtn" class="btn btn-sm btn-friday-location-center py-1 px-2" disabled>Center</button>
+                    <a asp-controller="Location" asp-action="Index" class="btn btn-sm btn-outline-info py-1 px-2">Full View</a>
+                    <button type="button" id="homeHideMapBtn" class="btn btn-sm btn-outline-secondary py-1 px-2" aria-label="Hide inline map">Hide</button>
+                </div>
+            </div>
+            <div id="homeLocSecureBanner" class="alert alert-warning bg-warning bg-opacity-10 border-warning border-opacity-50 text-warning small py-1 px-2 mb-2 d-none" role="status">
+                <span id="homeLocSecureText"></span>
+            </div>
+            <div id="homeLocErrorBanner" class="alert alert-danger bg-danger bg-opacity-10 border-danger border-opacity-50 text-light small py-1 px-2 mb-2 d-none" role="alert">
+                <span id="homeLocErrorText"></span>
+            </div>
+            <div class="friday-map-frame mb-2">
+                <div id="homeInlineMap"
+                     class="friday-map-canvas friday-map-canvas-inline"
+                     data-tile-url="@mapCfg.TileUrl"
+                     data-attribution="@mapCfg.Attribution"
+                     data-default-zoom="@mapCfg.DefaultZoom"
+                     data-max-zoom="@mapCfg.MaxZoom"
+                     role="region"
+                     aria-label="Inline OpenStreetMap location view"></div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 small text-secondary">
+                <div class="d-flex flex-wrap gap-3">
+                    <span>Accuracy: <strong class="text-info" id="homeLocAccuracy">&mdash;</strong></span>
+                    <span>Lat: <strong class="text-light" id="homeLocLat">&mdash;</strong></span>
+                    <span>Lng: <strong class="text-light" id="homeLocLng">&mdash;</strong></span>
+                    <span>Updated: <strong class="text-light" id="homeLocUpdated">Not updated yet</strong></span>
+                </div>
+                <span class="text-secondary" style="font-size:0.74rem;">Local browser only &bull; Not saved to SQLite</span>
             </div>
         </div>
 
@@ -161,6 +272,7 @@
                     <p class="text-secondary mb-0">
                         Ask me anything in plain English — I automatically select the right tools, check your SQLite records, and reason over your actual data without guessing.
                     </p>
+                    <partial name="_DownloadApkBlock" model="@("hero")" />
                     @if (!Model.IsGroqConfigured)
                     {
                         <div class="alert alert-warning bg-warning bg-opacity-10 border-warning border-opacity-25 text-warning small mt-3 text-start">
@@ -186,6 +298,12 @@
                         </div>
                         <div class="example-hint-card" data-prompt="Create a weekly productivity report.">
                             "Create a weekly productivity report."
+                        </div>
+                        <div class="example-hint-card" data-prompt="Where am I? Show my location on the map.">
+                            "Where am I? Show my location on the map."
+                        </div>
+                        <div class="example-hint-card" data-prompt="Explain how neural networks work in simple terms.">
+                            "Explain how neural networks work in simple terms."
                         </div>
                     </div>
                 </div>
@@ -246,94 +364,13 @@
             }
         </div>
 
-        <!-- Voice Interaction Panel (shares active session & orchestrator pipeline with Text Chat) -->
-        <div class="voice-workspace d-none" id="voiceWorkspace" data-voice-state="IDLE" role="tabpanel" aria-labelledby="modeVoiceBtn">
-            <div class="voice-core-card">
-                <div class="voice-status-badge" id="voiceStatusBadge" role="status" aria-live="polite">
-                    ● Ready
-                </div>
-                <div class="small text-secondary" id="voiceStatusSub">
-                    Press Start Listening or Space to speak to Friday.
-                </div>
-
-                <div class="voice-orb-stage" id="voiceOrbRing" data-voice-state="IDLE">
-                    <div class="voice-orb-halo" aria-hidden="true"></div>
-                    <img src="~/images/friday-logo.jpg" alt="FRIDAY Voice Assistant" class="voice-orb-avatar" asp-append-version="true" />
-                </div>
-
-                <div class="voice-visualizer-wrap">
-                    <canvas id="voiceVisualizerCanvas" class="voice-visualizer-canvas" aria-label="Voice activity visualizer"></canvas>
-                    <span class="voice-telemetry-label" id="voiceTelemetryBadge">Standby Visualizer</span>
-                </div>
-
-                <div class="voice-controls-row">
-                    <button type="button" class="voice-primary-btn" id="voiceMicBtn" aria-pressed="false" aria-label="Start or stop microphone listening">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                            <path d="M8 10a2.5 2.5 0 0 0 2.5-2.5V3.5a2.5 2.5 0 0 0-5 0v4A2.5 2.5 0 0 0 8 10" />
-                            <path d="M12.5 7.5a.5.5 0 0 1 1 0A5.5 5.5 0 0 1 8.5 13v2h2a.5.5 0 0 1 0 1h-5a.5.5 0 0 1 0-1h2v-2A5.5 5.5 0 0 1 2.5 7.5a.5.5 0 0 1 1 0 4.5 4.5 0 1 0 9 0" />
-                        </svg>
-                        <span id="voiceMicBtnLabel">Start Listening</span>
-                    </button>
-
-                    <button type="button" class="voice-stop-btn d-none" id="voiceStopSpeakingBtn" aria-label="Stop Friday from speaking">
-                        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                            <rect x="3" y="3" width="10" height="10" rx="1.5" />
-                        </svg>
-                        <span>Stop Speaking</span>
-                    </button>
-
-                    <button type="button" class="btn btn-sm btn-outline-info" id="voiceReplayBtn" disabled title="Replay Friday's latest spoken reply">
-                        Replay Audio
-                    </button>
-                </div>
-
-                <div class="alert alert-danger bg-danger bg-opacity-10 border-danger border-opacity-50 text-light small mt-3 mb-0 w-100 d-none" id="voiceErrorBanner" role="alert">
-                    <span id="voiceErrorText"></span>
-                </div>
-
-                <div class="alert alert-info bg-info bg-opacity-10 border-info border-opacity-25 text-info small mt-3 mb-0 w-100 d-none" id="voiceCompatibilityHint"></div>
-            </div>
-
-            <div class="voice-panels-grid">
-                <div class="voice-io-card">
-                    <div class="voice-io-label">You (Transcript)</div>
-                    <div class="voice-transcript-text text-secondary" id="voiceTranscriptText" aria-live="polite">
-                        Waiting for your voice command...
-                    </div>
-                </div>
-
-                <div class="voice-io-card">
-                    <div class="voice-io-label">FRIDAY Response</div>
-                    <div class="md-content" id="voiceResponseText" aria-live="polite">
-                        <span class="text-secondary small">Ask a question using your voice — your full conversation context carries over from Text Chat.</span>
-                    </div>
-                    <div id="voiceResponseArtifacts"></div>
-                </div>
-            </div>
-
-            <div class="voice-settings-bar">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <label for="voicePreferenceSelect" class="fw-semibold text-light mb-0">FRIDAY Voice:</label>
-                    <select id="voicePreferenceSelect" class="form-select form-select-sm w-auto" aria-label="FRIDAY voice selection">
-                        <option value="female" selected>Female Voice (Auto)</option>
-                        <option value="default">System Default Voice</option>
-                    </select>
-                    <span class="text-secondary small" id="voiceActiveNameLabel">Voice: Selecting...</span>
-                </div>
-                <div class="form-check form-switch mb-0">
-                    <input class="form-check-input" type="checkbox" id="voiceContinuousToggle" />
-                    <label class="form-check-label" for="voiceContinuousToggle">Continue listening after reply</label>
-                </div>
-            </div>
-        </div>
-
         <div class="chat-composer-wrap" id="chatComposerWrap">
             <form id="fridayChatForm" class="chat-composer" autocomplete="off">
                 <textarea id="fridayInput"
                           class="chat-input"
                           rows="1"
                           maxlength="4000"
-                          placeholder="Message Friday... (e.g., 'What do I need to finish today?' or 'Summarize my week')"
+                          placeholder="Ask Friday anything..."
                           aria-label="Message Friday"></textarea>
                 <button type="submit" id="fridaySendBtn" class="btn-friday-send">Send</button>
             </form>
@@ -372,6 +409,10 @@
 </div>
 
 @section Scripts {
+<script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
+<script src="~/js/location-service.js" asp-append-version="true"></script>
+<script src="~/js/leaflet-map.js" asp-append-version="true"></script>
+<script src="~/js/friday-location-ui.js" asp-append-version="true"></script>
 <script src="~/js/voice-interfaces.js" asp-append-version="true"></script>
 <script src="~/js/friday-voice-controller.js" asp-append-version="true"></script>
 <script src="~/js/friday-welcome.js" asp-append-version="true"></script>
@@ -398,8 +439,45 @@
     const deleteModalBodyEl = document.getElementById("fridayDeleteModalBody");
     const confirmDeleteModalBtn = document.getElementById("confirmDeleteModalBtn");
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content") || "";
+    const homeLocWidgetEl = document.getElementById("homeLocationWidget");
+    const homeHideMapBtn = document.getElementById("homeHideMapBtn");
+
+    const homeLocationController = typeof window.initFridayLocationPanel === "function"
+        ? window.initFridayLocationPanel({
+            mapContainer: "homeInlineMap",
+            statusBadgeEl: document.getElementById("homeLocStatusBadge"),
+            trackingBadgeEl: document.getElementById("homeLocTrackingBadge"),
+            accuracyEl: document.getElementById("homeLocAccuracy"),
+            latitudeEl: document.getElementById("homeLocLat"),
+            longitudeEl: document.getElementById("homeLocLng"),
+            lastUpdateEl: document.getElementById("homeLocUpdated"),
+            errorBannerEl: document.getElementById("homeLocErrorBanner"),
+            errorTextEl: document.getElementById("homeLocErrorText"),
+            secureBannerEl: document.getElementById("homeLocSecureBanner"),
+            secureTextEl: document.getElementById("homeLocSecureText"),
+            locateBtnEl: document.getElementById("homeLocateMeBtn"),
+            startTrackBtnEl: document.getElementById("homeStartTrackBtn"),
+            stopTrackBtnEl: document.getElementById("homeStopTrackBtn"),
+            centerBtnEl: document.getElementById("homeCenterMapBtn"),
+            initImmediately: false,
+            autoInitOnFix: true
+        })
+        : null;
+    window.fridayHomeLocation = homeLocationController;
+
+    homeHideMapBtn?.addEventListener("click", () => {
+        homeLocationController?.stopTracking();
+        homeLocWidgetEl?.classList.add("d-none");
+    });
 
     let currentSessionId = messagesEl.getAttribute("data-session-id") || null;
+    try {
+        const cleanUrl = new URL(window.location.href);
+        if (cleanUrl.searchParams.has("newChat")) {
+            cleanUrl.searchParams.delete("newChat");
+            window.history.replaceState({}, "", cleanUrl.pathname + (cleanUrl.search || ""));
+        }
+    } catch {}
     let latestAssistantPayload = null;
     let activeMenuTrigger = null;
     let pendingDeleteTarget = null; // { mode: 'single' | 'all', sessionId?: string, sessionTitle?: string }
@@ -458,10 +536,111 @@
         });
     });
 
+    function openInlineLocationWidget() {
+        if (homeLocWidgetEl) {
+            homeLocWidgetEl.classList.remove("d-none");
+        }
+        homeLocationController?.ensureMapVisible();
+    }
+
+    async function handleLocalLocationCommand(intent, inputMode) {
+        if (!homeLocationController) {
+            return {
+                isError: true,
+                inputMode,
+                message: "Location services are unavailable on this view right now.",
+                spokenSummary: "Location services are unavailable right now.",
+                activitySummary: ["Location UI unavailable"]
+            };
+        }
+
+        if (intent.action === "stop_tracking") {
+            homeLocationController.stopTracking();
+            const msg = "Location tracking has been stopped (`Tracking: OFF`). Browser location updates are now inactive.";
+            return {
+                isError: false,
+                inputMode,
+                message: msg,
+                spokenSummary: "Location tracking has been stopped.",
+                activitySummary: ["Stopped browser location watcher (local only)"]
+            };
+        }
+
+        openInlineLocationWidget();
+
+        if (intent.action === "center") {
+            const snap = await homeLocationController.centerOnLocation();
+            if (snap?.error || !snap?.coords || snap.coords.latitude === null || snap.coords.longitude === null) {
+                const errMsg = snap?.error?.message || "I couldn't retrieve your location right now. Please try again.";
+                return {
+                    isError: true,
+                    inputMode,
+                    message: errMsg,
+                    spokenSummary: errMsg,
+                    activitySummary: ["Browser geolocation unavailable or denied"]
+                };
+            }
+
+            const formatted = homeLocationController.formatForAssistant(snap);
+            return {
+                isError: false,
+                inputMode,
+                message: formatted.chatMessage,
+                spokenSummary: formatted.voiceMessage,
+                activitySummary: ["Centered OpenStreetMap on current location"]
+            };
+        }
+
+        if (intent.action === "start_tracking") {
+            const snap = await homeLocationController.startTracking();
+            if (snap?.error) {
+                return {
+                    isError: true,
+                    inputMode,
+                    message: snap.error.message,
+                    spokenSummary: snap.error.message,
+                    activitySummary: ["Location permission or signal unavailable"]
+                };
+            }
+
+            const formatted = homeLocationController.formatForAssistant(snap);
+            return {
+                isError: false,
+                inputMode,
+                message: `Location tracking is now active (\`Tracking: ON\`). ${formatted.chatMessage}`,
+                spokenSummary: `Location tracking is now active. ${formatted.voiceMessage}`,
+                activitySummary: ["Started browser location tracking (local only)", "Updated OpenStreetMap live marker"]
+            };
+        }
+
+        const snap = await homeLocationController.locateMe();
+        if (snap?.error || !snap?.coords || snap.coords.latitude === null || snap.coords.longitude === null) {
+            const errMsg = snap?.error?.message || "I couldn't retrieve your location right now. Please try again.";
+            return {
+                isError: true,
+                inputMode,
+                message: errMsg,
+                spokenSummary: errMsg,
+                activitySummary: ["Browser geolocation unavailable or denied"]
+            };
+        }
+
+        const formatted = homeLocationController.formatForAssistant(snap);
+        return {
+            isError: false,
+            inputMode,
+            message: formatted.chatMessage,
+            spokenSummary: formatted.voiceMessage,
+            activitySummary: ["Accessed browser geolocation (local only)", "Updated FRIDAY Current Location marker"]
+        };
+    }
+
     async function sendPromptText(promptText, options = {}) {
         const inputMode = options.inputMode === "voice" ? "voice" : "text";
         const welcome = document.getElementById("chatWelcome");
         if (welcome) welcome.remove();
+
+        const locIntent = window.FridayLocationIntent?.parse(promptText) || null;
 
         // Append user bubble
         const userRow = document.createElement("div");
@@ -482,7 +661,7 @@
             <div class="msg-bubble">
                 <div class="d-flex align-items-center gap-2 text-secondary small">
                     <span class="typing-dots"><span></span><span></span><span></span></span>
-                    <span>Friday is thinking...</span>
+                    <span>${locIntent ? "Accessing browser location..." : "Friday is thinking..."}</span>
                 </div>
             </div>`;
         messagesEl.appendChild(loadingRow);
@@ -492,6 +671,14 @@
         inputEl.disabled = true;
 
         try {
+            if (locIntent) {
+                const locData = await handleLocalLocationCommand(locIntent, inputMode);
+                loadingRow.remove();
+                latestAssistantPayload = locData;
+                appendAssistantResponse(locData);
+                return locData;
+            }
+
             const resp = await fetch("/api/chat/send", {
                 method: "POST",
                 headers: {
@@ -621,7 +808,11 @@
             btn.addEventListener("click", () => {
                 const reply = btn.getAttribute("data-reply");
                 btn.closest(".friday-confirm-card").remove();
-                sendPromptText(reply);
+                if (window.fridayVoiceController?.isEnabled()) {
+                    window.fridayVoiceController.submitVoiceTranscript(reply);
+                } else {
+                    sendPromptText(reply);
+                }
             });
         });
     }
@@ -632,12 +823,16 @@
         if (!text) return;
         inputEl.value = "";
         inputEl.style.height = "auto";
-        await sendPromptText(text);
+        if (window.fridayVoiceController?.isEnabled()) {
+            await window.fridayVoiceController.submitVoiceTranscript(text);
+        } else {
+            await sendPromptText(text);
+        }
     });
 
     clearBtn?.addEventListener("click", () => {
         if (!currentSessionId) {
-            window.location.href = "/";
+            window.location.href = "/?newChat=true";
             return;
         }
         const activeTitle = document.getElementById("activeSessionHeading")?.textContent || "this conversation";
@@ -761,7 +956,7 @@
                 }
             });
             if (resp.ok) {
-                window.location.href = "/";
+                window.location.href = "/?newChat=true";
             }
             return;
         }
@@ -776,7 +971,7 @@
         if (!resp.ok) return;
 
         if (currentSessionId && currentSessionId.toLowerCase() === String(target.sessionId).toLowerCase()) {
-            window.location.href = "/";
+            window.location.href = "/?newChat=true";
             return;
         }
 

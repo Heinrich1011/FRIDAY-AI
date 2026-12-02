@@ -42,6 +42,7 @@ public static partial class SpeechResponseCleaner
             return TruncateForSpeech(errClean, 360);
         }
 
+        var hadCodeBlock = !string.IsNullOrWhiteSpace(markdownText) && FencedCodeRegex().IsMatch(markdownText);
         var cleanedBody = StripMarkdownAndTables(markdownText ?? string.Empty);
 
         // If the visible message consisted mostly of a markdown table or is very short while a structured TableResult exists,
@@ -60,13 +61,61 @@ public static partial class SpeechResponseCleaner
         {
             cleanedBody = $"I have prepared the chart for {SanitizeInlineText(chart.Title)}.";
         }
+        else if (string.IsNullOrWhiteSpace(cleanedBody) && hadCodeBlock)
+        {
+            cleanedBody = "I've put the code example in the chat window.";
+        }
 
         if (string.IsNullOrWhiteSpace(cleanedBody))
         {
             return "Done.";
         }
 
-        return TruncateForSpeech(cleanedBody, 700);
+        // Summarize lengthy technical/general replies into concise, natural 2-3 sentence speech
+        return SummarizeForConversationalSpeech(cleanedBody, hadCodeBlock, maxChars: 440);
+    }
+
+    private static string SummarizeForConversationalSpeech(string text, bool hadCodeBlock, int maxChars)
+    {
+        if (text.Length <= maxChars)
+        {
+            return text;
+        }
+
+        // Prefer first 2-3 complete sentences that fit cleanly within maxChars
+        var sentences = SentenceSplitRegex().Split(text)
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+
+        if (sentences.Count > 1)
+        {
+            var sb = new StringBuilder();
+            int count = 0;
+            foreach (var sentence in sentences)
+            {
+                var candidate = sb.Length == 0 ? sentence : $"{sb} {sentence}";
+                if (candidate.Length > maxChars && sb.Length > 0)
+                    break;
+                sb.Clear();
+                sb.Append(candidate);
+                count++;
+                if (count >= 3 && sb.Length >= 180)
+                    break;
+            }
+
+            if (sb.Length > 0)
+            {
+                var result = sb.ToString().Trim();
+                if (!result.EndsWith('.') && !result.EndsWith('!') && !result.EndsWith('?'))
+                    result += ".";
+                if (hadCodeBlock && !result.Contains("screen", StringComparison.OrdinalIgnoreCase))
+                    result += " Code details are on screen.";
+                return result;
+            }
+        }
+
+        return TruncateForSpeech(text, maxChars);
     }
 
     private static bool ShouldSpeakTableSummary(string cleanedBody, TableResult table)
@@ -303,4 +352,7 @@ public static partial class SpeechResponseCleaner
 
     [GeneratedRegex(@"\s{2,}", RegexOptions.Compiled)]
     private static partial Regex MultiWhitespaceRegex();
+
+    [GeneratedRegex(@"(?<=[\.!\?])\s+", RegexOptions.Compiled)]
+    private static partial Regex SentenceSplitRegex();
 }

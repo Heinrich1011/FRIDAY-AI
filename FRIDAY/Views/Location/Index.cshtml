@@ -1,0 +1,167 @@
+@model LocationViewModel
+@{
+    ViewData["Title"] = "Location & Live Map";
+}
+
+<div class="container-fluid px-3 px-lg-4 py-4 friday-location-page">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="nav-dot"></span>
+                <h2 class="fw-bold mb-0 friday-location-heading">FRIDAY LOCATION</h2>
+            </div>
+            <p class="text-secondary small mb-0">
+                Interactive OpenStreetMap viewer using explicit browser geolocation permission. Coordinates remain local to your browser.
+            </p>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span id="locationTrackingBadge" class="friday-tracking-pill">Tracking: OFF</span>
+            <span class="friday-privacy-pill" title="Coordinates are never stored in SQLite or sent to Groq/MCP by default">
+                Browser-Only &bull; Privacy Preserved
+            </span>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-info">
+                Ask Friday AI
+            </a>
+        </div>
+    </div>
+
+    <!-- Secure-Context HTTPS Notice (auto-shown only when accessed over plain HTTP non-localhost) -->
+    <div id="locationSecureHintBanner"
+         class="alert alert-warning bg-warning bg-opacity-10 border-warning border-opacity-50 text-warning small mb-3 d-none"
+         role="status">
+        <span id="locationSecureHintText"></span>
+    </div>
+
+    <div class="friday-panel friday-location-hud">
+        <!-- Map Viewport -->
+        <div class="friday-map-frame mb-3">
+            <div id="fridayLocationMap"
+                 class="friday-map-canvas friday-map-canvas-lg"
+                 data-tile-url="@Model.TileUrl"
+                 data-attribution="@Model.Attribution"
+                 data-default-zoom="@Model.DefaultZoom"
+                 data-max-zoom="@Model.MaxZoom"
+                 data-initial-action="@Model.InitialAction"
+                 role="region"
+                 aria-label="Interactive OpenStreetMap showing your current browser location">
+            </div>
+        </div>
+
+        <!-- Permission / Error Alert -->
+        <div id="locationErrorBanner"
+             class="alert alert-danger bg-danger bg-opacity-10 border-danger border-opacity-50 text-light small mb-3 d-none"
+             role="alert">
+            <span id="locationErrorText"></span>
+        </div>
+
+        <!-- Telemetry Strip -->
+        <div class="row g-2 g-md-3 mb-3">
+            <div class="col-12 col-md-4 col-xl-3">
+                <div class="friday-telemetry-card">
+                    <div class="kpi-label">Current Location Status</div>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1">
+                        <span id="locationStatusBadge"
+                              class="friday-loc-status-pill"
+                              data-location-state="LOCATION_DISABLED"
+                              role="status"
+                              aria-live="polite">
+                            Location Status: Inactive
+                        </span>
+                        <code id="locationStateCode" class="small text-secondary">LOCATION_DISABLED</code>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="friday-telemetry-card">
+                    <div class="kpi-label">Latitude</div>
+                    <div class="friday-telemetry-value" id="locationLatVal">&mdash;</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="friday-telemetry-card">
+                    <div class="kpi-label">Longitude</div>
+                    <div class="friday-telemetry-value" id="locationLngVal">&mdash;</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-6 col-xl-2">
+                <div class="friday-telemetry-card">
+                    <div class="kpi-label">Accuracy</div>
+                    <div class="friday-telemetry-value text-info" id="locationAccuracyVal">&mdash;</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-6 col-xl-3">
+                <div class="friday-telemetry-card">
+                    <div class="kpi-label">Last Updated</div>
+                    <div class="friday-telemetry-value text-light" id="locationUpdatedVal">Not updated yet</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explicit Controls -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top border-secondary border-opacity-25">
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" id="locateMeBtn" class="btn btn-friday-location-primary">
+                    LOCATE ME
+                </button>
+                <button type="button" id="startTrackingBtn" class="btn btn-friday-location-track">
+                    START TRACKING
+                </button>
+                <button type="button" id="stopTrackingBtn" class="btn btn-friday-location-stop" disabled>
+                    STOP TRACKING
+                </button>
+                <button type="button" id="centerLocationBtn" class="btn btn-friday-location-center" disabled>
+                    CENTER ON CURRENT LOCATION
+                </button>
+            </div>
+            <div class="text-secondary small">
+                Tiles: <span class="text-light">OpenStreetMap</span> &bull; No third-party tracking or coordinate storage
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
+<script src="~/js/location-service.js" asp-append-version="true"></script>
+<script src="~/js/leaflet-map.js" asp-append-version="true"></script>
+<script src="~/js/friday-location-ui.js" asp-append-version="true"></script>
+<script>
+(function () {
+    const mapEl = document.getElementById("fridayLocationMap");
+    if (!mapEl || typeof window.initFridayLocationPanel !== "function") return;
+
+    const controller = window.initFridayLocationPanel({
+        mapContainer: mapEl,
+        statusBadgeEl: document.getElementById("locationStatusBadge"),
+        stateCodeEl: document.getElementById("locationStateCode"),
+        trackingBadgeEl: document.getElementById("locationTrackingBadge"),
+        accuracyEl: document.getElementById("locationAccuracyVal"),
+        latitudeEl: document.getElementById("locationLatVal"),
+        longitudeEl: document.getElementById("locationLngVal"),
+        lastUpdateEl: document.getElementById("locationUpdatedVal"),
+        errorBannerEl: document.getElementById("locationErrorBanner"),
+        errorTextEl: document.getElementById("locationErrorText"),
+        secureBannerEl: document.getElementById("locationSecureHintBanner"),
+        secureTextEl: document.getElementById("locationSecureHintText"),
+        locateBtnEl: document.getElementById("locateMeBtn"),
+        startTrackBtnEl: document.getElementById("startTrackingBtn"),
+        stopTrackBtnEl: document.getElementById("stopTrackingBtn"),
+        centerBtnEl: document.getElementById("centerLocationBtn"),
+        initImmediately: true,
+        autoInitOnFix: true
+    });
+
+    window.fridayLocationController = controller;
+
+    const initialAction = mapEl.getAttribute("data-initial-action") || "";
+    if (initialAction === "locate") {
+        controller?.locateMe();
+    } else if (initialAction === "track") {
+        controller?.startTracking();
+    } else if (initialAction === "stop") {
+        controller?.stopTracking();
+    }
+})();
+</script>
+}

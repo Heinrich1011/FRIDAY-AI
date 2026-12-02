@@ -108,3 +108,25 @@ public interface IAuditLogger
         CancellationToken ct = default);
 }
 
+public class WebSearchHit
+{
+    public string Title { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string Snippet { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty;
+}
+
+public class WebSearchResult
+{
+    public bool Success { get; set; }
+    public string Query { get; set; } = string.Empty;
+    public string ProviderName { get; set; } = string.Empty;
+    public List<WebSearchHit> Hits { get; set; } = new();
+    public string? ErrorMessage { get; set; }
+}
+
+public interface IWebSearchService
+{
+    Task<WebSearchResult> SearchAsync(string query, CancellationToken ct = default);
+}
+

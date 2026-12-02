@@ -87,6 +87,12 @@ public class McpToolRelevanceSelector
         {
             modules.Add("projects");
             modules.Add("tasks");
+            if (lower.Contains("friday project"))
+            {
+                modules.Add("notes");
+                modules.Add("files");
+                modules.Add("profile");
+            }
             if (ContainsAnyWord(lower, "time", "week", "schedule", "busy", "enough", "finish"))
             {
                 modules.Add("schedule");

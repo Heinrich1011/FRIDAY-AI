@@ -1,0 +1,60 @@
+@using Microsoft.AspNetCore.Html
+@model string
+@inject FRIDAY.Services.ApkDownloadService ApkService
+@{
+    var variant = string.IsNullOrWhiteSpace(Model) ? "hero" : Model.Trim().ToLowerInvariant();
+    var apk = ApkService.GetMetadata();
+
+    Func<object?, IHtmlContent> buttonBody = @<text>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5" />
+            <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z" />
+        </svg>
+        <span>Download Friday AI APK</span>
+    </text>;
+}
+
+<div class="friday-apk-box friday-apk-@variant" data-apk-available="@(apk.IsAvailable ? "true" : "false")">
+    @if (apk.IsAvailable)
+    {
+        <a href="@apk.PublicUrl"
+           download="friday-ai.apk"
+           class="friday-apk-btn"
+           aria-label="Download Friday AI APK for Android">
+            @buttonBody(null)
+        </a>
+    }
+    else
+    {
+        <button type="button"
+                class="friday-apk-btn is-unavailable"
+                disabled
+                aria-disabled="true"
+                title="Place friday-ai.apk inside wwwroot/downloads/friday-ai.apk to enable download">
+            @buttonBody(null)
+        </button>
+    }
+
+    <div class="friday-apk-meta">
+        <span>Platform: @apk.Platform</span>
+        <span aria-hidden="true">&bull;</span>
+        <span>File type: @apk.FileType</span>
+        @if (!string.IsNullOrWhiteSpace(apk.Version))
+        {
+            <span aria-hidden="true">&bull;</span>
+            <span>Version: @apk.Version</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(apk.FormattedFileSize))
+        {
+            <span aria-hidden="true">&bull;</span>
+            <span>Size: @apk.FormattedFileSize</span>
+        }
+    </div>
+
+    @if (!apk.IsAvailable)
+    {
+        <div class="friday-apk-note">
+            APK unavailable yet — place file at <code>wwwroot/downloads/friday-ai.apk</code>.
+        </div>
+    }
+</div>

@@ -78,6 +78,7 @@ public class ConversationTurnContext
     public RecentEntityRef? LastNote { get; set; }
     public List<RecentEntityRef> RecentItems { get; set; } = new();
     public string? LastSearchQuery { get; set; }
+    public string? LastRouteKind { get; set; }
     public TableResult? LastTable { get; set; }
     public ChartConfiguration? LastChart { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;

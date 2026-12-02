@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Friday.Core.Configuration;
@@ -8,6 +9,16 @@ using Friday.Infrastructure.Data;
 using Friday.Infrastructure.Services;
 using Friday.Mcp.Client;
 using FRIDAY.Services;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.Razor;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +37,7 @@ public class FridayIntegrationTests : IDisposable
     private readonly string _outsideSecretFile;
     private readonly ServiceProvider _provider;
     private readonly ScriptedGroqClient _fakeGroq;
+    private readonly FakeWebSearchService _fakeWebSearch;
 
     public FridayIntegrationTests()
     {
@@ -40,6 +52,7 @@ public class FridayIntegrationTests : IDisposable
         var dbPath = Path.Combine(_tempRoot, "friday_test.db");
 
         _fakeGroq = new ScriptedGroqClient();
+        _fakeWebSearch = new FakeWebSearchService();
 
         var services = new ServiceCollection();
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
@@ -57,6 +70,7 @@ public class FridayIntegrationTests : IDisposable
 
         services.AddSingleton<IHostEnvironment>(new TestHostEnvironment(_tempRoot));
         services.AddScoped<IGroqLlmClient>(_ => _fakeGroq);
+        services.AddScoped<IWebSearchService>(_ => _fakeWebSearch);
         services.AddScoped<IAuditLogger, AuditLoggerService>();
         services.AddScoped<IReportGeneratorService>(sp =>
             new ReportGeneratorService(sp.GetRequiredService<FridayDbContext>(), _tempRoot));
@@ -64,6 +78,7 @@ public class FridayIntegrationTests : IDisposable
         services.AddScoped<PrivacyAndDataManagementService>();
         services.AddFridayMcpModules();
         services.AddSingleton<McpToolRelevanceSelector>();
+        services.AddSingleton<RequestIntentRouter>();
         services.AddScoped<IFridayOrchestrator, FridayOrchestrator>();
 
         _provider = services.BuildServiceProvider();
@@ -514,6 +529,453 @@ public class FridayIntegrationTests : IDisposable
         Assert.Equal("openai/gpt-oss-120b", client.ConfiguredModel);
     }
 
+    [Fact]
+    public void MapConfiguration_UsesOpenStreetMapDefaults_AndLocationControllerBindsCleanly()
+    {
+        var mapOpts = new MapOptions();
+        Assert.Equal("https://tile.openstreetmap.org/{z}/{x}/{y}.png", mapOpts.TileUrl);
+        Assert.Equal("© OpenStreetMap contributors", mapOpts.Attribution);
+        Assert.Equal(16, mapOpts.DefaultZoom);
+        Assert.Equal(19, mapOpts.MaxZoom);
+
+        var controller = new FRIDAY.Controllers.LocationController(Options.Create(mapOpts));
+        var result = Assert.IsType<Microsoft.AspNetCore.Mvc.ViewResult>(controller.Index("locate"));
+        var vm = Assert.IsType<FRIDAY.Models.LocationViewModel>(result.Model);
+
+        Assert.Equal("https://tile.openstreetmap.org/{z}/{x}/{y}.png", vm.TileUrl);
+        Assert.Equal("© OpenStreetMap contributors", vm.Attribution);
+        Assert.Equal("locate", vm.InitialAction);
+    }
+
+    [Fact]
+    public async Task HomeController_SkipsWelcomeOverlay_OnNewChat_AndShowsOnRootEntry()
+    {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FridayDbContext>();
+        var groq = scope.ServiceProvider.GetRequiredService<IGroqLlmClient>();
+        var mcp = scope.ServiceProvider.GetRequiredService<IMcpClient>();
+        var controller = new FRIDAY.Controllers.HomeController(db, groq, mcp);
+
+        var rootResult = Assert.IsType<Microsoft.AspNetCore.Mvc.ViewResult>(await controller.Index(null, false, CancellationToken.None));
+        var rootVm = Assert.IsType<FRIDAY.Models.ChatWorkspaceViewModel>(rootResult.Model);
+        Assert.False(rootVm.SkipWelcomeOverlay);
+
+        var newChatResult = Assert.IsType<Microsoft.AspNetCore.Mvc.ViewResult>(await controller.Index(null, true, CancellationToken.None));
+        var newChatVm = Assert.IsType<FRIDAY.Models.ChatWorkspaceViewModel>(newChatResult.Model);
+        Assert.True(newChatVm.SkipWelcomeOverlay);
+        Assert.Null(newChatVm.ActiveSessionId);
+    }
+
+    [Fact]
+    public void RequestIntentRouter_RoutesGeneralCurrentHybridAndPersonalCleanly()
+    {
+        var router = new RequestIntentRouter();
+
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("Hello FRIDAY.", null));
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("What is quantum computing?", null));
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("Explain how neural networks work.", null));
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("What is the difference between REST and GraphQL?", null));
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("What is MCP?", null));
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("Who was Albert Einstein?", null));
+
+        // Conversational general follow-up stays GeneralKnowledge even if earlier session touched a workspace module
+        var generalFollowCtx = new ConversationTurnContext
+        {
+            LastRouteKind = nameof(FridayRouteKind.GeneralKnowledge),
+            RecentModules = new List<string> { "tasks" }
+        };
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("How is it different from PHP?", generalFollowCtx));
+        Assert.Equal(FridayRouteKind.GeneralKnowledge, router.Classify("Explain that in simpler terms.", generalFollowCtx));
+
+        // Time-sensitive web questions
+        Assert.Equal(FridayRouteKind.CurrentWebInfo, router.Classify("What's the latest version of .NET?", null));
+        Assert.Equal(FridayRouteKind.CurrentWebInfo, router.Classify("What is the current weather in Manila?", null));
+        Assert.Equal(FridayRouteKind.CurrentWebInfo, router.Classify("What's the latest news?", null));
+        Assert.Equal(FridayRouteKind.CurrentWebInfo, router.Classify("Who is the current president of Japan?", null));
+
+        // Personal MCP requests must NOT fall into web search
+        Assert.Equal(FridayRouteKind.PersonalMcp, router.Classify("What's my task today?", null));
+        Assert.Equal(FridayRouteKind.PersonalMcp, router.Classify("Add Study MCP to my tasks.", null));
+        Assert.Equal(FridayRouteKind.PersonalMcp, router.Classify("Find the note where I wrote about MCP.", null));
+        Assert.Equal(FridayRouteKind.PersonalMcp, router.Classify("What are my expenses this month?", null));
+
+        // Hybrid general + personal project context
+        Assert.Equal(FridayRouteKind.HybridProjectAndGeneral, router.Classify("Explain MCP to me using my FRIDAY project as an example.", null));
+        Assert.Equal(FridayRouteKind.HybridProjectAndGeneral, router.Classify("Which one would you recommend for my project?", generalFollowCtx));
+    }
+
+    [Fact]
+    public async Task Orchestrator_GeneralKnowledgeAndWebSearch_BypassMcpSchemasAndPreserveContext()
+    {
+        using var scope = _provider.CreateScope();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<IFridayOrchestrator>();
+        var db = scope.ServiceProvider.GetRequiredService<FridayDbContext>();
+
+        // 1. General knowledge question -> MUST send 0 MCP tool schemas to Groq
+        _fakeGroq.EnqueueText("ASP.NET Core is a cross-platform .NET web framework for building modern APIs and MVC apps.");
+        var turn1 = await orchestrator.ProcessMessageAsync(new FridayChatRequest
+        {
+            Message = "What is ASP.NET Core?"
+        });
+        Assert.False(turn1.IsError);
+        Assert.Equal(0, _fakeGroq.LastToolSchemaCount);
+
+        // 2. Follow-up turn -> preserves prior history & stays on GeneralKnowledge with 0 MCP schemas
+        _fakeGroq.EnqueueText("Compared to PHP, ASP.NET Core uses statically typed C# and compiled IL performance.");
+        var turn2 = await orchestrator.ProcessMessageAsync(new FridayChatRequest
+        {
+            SessionId = turn1.SessionId,
+            Message = "How is it different from PHP?"
+        });
+        Assert.False(turn2.IsError);
+        Assert.Equal(0, _fakeGroq.LastToolSchemaCount);
+        Assert.Contains(_fakeGroq.LastMessages, m => m.Role == "user" && (m.Content ?? "").Contains("What is ASP.NET Core?"));
+
+        // 3. Time-sensitive current web query -> invokes IWebSearchService & includes attribution activity
+        _fakeWebSearch.NextResult = new WebSearchResult
+        {
+            Success = true,
+            Query = "What's the latest version of .NET?",
+            ProviderName = "DuckDuckGo Web Search",
+            Hits = new List<WebSearchHit>
+            {
+                new()
+                {
+                    Title = "Download .NET 10",
+                    Url = "https://dotnet.microsoft.com/en-us/download",
+                    Source = "dotnet.microsoft.com",
+                    Snippet = ".NET 10 is the latest LTS release."
+                }
+            }
+        };
+        _fakeGroq.EnqueueText("The latest LTS version is .NET 10 according to [Microsoft .NET](https://dotnet.microsoft.com/en-us/download).");
+        var turn3 = await orchestrator.ProcessMessageAsync(new FridayChatRequest
+        {
+            SessionId = turn1.SessionId,
+            Message = "What's the latest version of .NET?",
+            InputMode = "voice"
+        });
+        Assert.False(turn3.IsError);
+        Assert.Equal(1, _fakeWebSearch.CallCount);
+        Assert.Contains(turn3.ActivitySummary, a => a.Contains("Checked live web sources"));
+        Assert.DoesNotContain("https://", turn3.SpokenSummary); // Voice output must not read raw URLs aloud
+
+        // 4. Hybrid personal project + general question -> loads relevant project/notes/files MCP tools
+        _fakeGroq.EnqueueText("In your FRIDAY project, MCP connects Groq reasoning to SQLite modules cleanly.");
+        var turn4 = await orchestrator.ProcessMessageAsync(new FridayChatRequest
+        {
+            SessionId = turn1.SessionId,
+            Message = "Explain MCP to me using my FRIDAY project as an example."
+        });
+        Assert.False(turn4.IsError);
+        Assert.True(_fakeGroq.LastToolSchemaCount > 0);
+    }
+
+    [Fact]
+    public void SpeechResponseCleaner_SummarizesLongTechnicalAnswerConversationallyForVoice()
+    {
+        var longMarkdown = """
+            ## Understanding Neural Networks
+
+            Neural networks are computing systems inspired by biological neurons that learn patterns directly from data. Each layer transforms input numbers through weighted connections and activation functions to make predictions. Training adjusts these weights automatically by minimizing prediction error.
+
+            Here is a quick code snippet from [PyTorch Docs](https://pytorch.org/docs/stable/index.html):
+            ```python
+            import torch
+            layer = torch.nn.Linear(4, 2)
+            ```
+
+            - Input layer receives features
+            - Hidden layers extract representations
+            - Output layer produces final classes
+            """;
+
+        var spoken = SpeechResponseCleaner.CleanForSpeech(longMarkdown);
+
+        Assert.DoesNotContain("```", spoken);
+        Assert.DoesNotContain("import torch", spoken);
+        Assert.DoesNotContain("https://", spoken);
+        Assert.DoesNotContain("##", spoken);
+        Assert.Contains("Neural networks are computing systems", spoken);
+        Assert.True(spoken.Length <= 500, $"Expected concise conversational voice summary, got {spoken.Length} chars.");
+    }
+
+    [Fact]
+    public void ApkDownloadService_ReflectsRealFileAvailability_WithoutFakeVersionOrSize()
+    {
+        var webRoot = Path.Combine(_tempRoot, "wwwroot");
+        Directory.CreateDirectory(Path.Combine(webRoot, "downloads"));
+        var env = new TestWebHostEnvironment(_tempRoot, webRoot);
+        var config = new ConfigurationBuilder().Build();
+        var service = new ApkDownloadService(env, config);
+
+        // When no APK file exists, no fake version or size is invented
+        var missingMeta = service.GetMetadata();
+        Assert.False(missingMeta.IsAvailable);
+        Assert.Equal("/downloads/friday-ai.apk", missingMeta.PublicUrl);
+        Assert.Null(missingMeta.FileSizeBytes);
+        Assert.Null(missingMeta.FormattedFileSize);
+        Assert.Null(missingMeta.Version);
+
+        // When a real APK binary is placed under /downloads/friday-ai.apk, real size appears
+        var tempApk = Path.Combine(webRoot, "downloads", "friday-ai.apk");
+        File.WriteAllBytes(tempApk, new byte[2048]);
+        var configWithVersion = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["MobileApp:ApkVersion"] = "1.0.0" })
+            .Build();
+        var presentService = new ApkDownloadService(env, configWithVersion);
+        var presentMeta = presentService.GetMetadata();
+
+        Assert.True(presentMeta.IsAvailable);
+        Assert.Equal(2048, presentMeta.FileSizeBytes);
+        Assert.Equal("2 KB", presentMeta.FormattedFileSize);
+        Assert.Equal("1.0.0", presentMeta.Version);
+    }
+
+    [Fact]
+    public async Task StaticFilesPipeline_ServesApkWithAndroidMimeAndAttachmentDisposition()
+    {
+        var webRoot = Path.Combine(_tempRoot, "wwwroot_static");
+        var downloadsDir = Path.Combine(webRoot, "downloads");
+        Directory.CreateDirectory(downloadsDir);
+        byte[] payload = Encoding.ASCII.GetBytes("PK\x03\x04FRIDAY_SYNTHETIC_APK_PAYLOAD");
+        File.WriteAllBytes(Path.Combine(downloadsDir, "friday-ai.apk"), payload);
+
+        var env = new TestWebHostEnvironment(_tempRoot, webRoot);
+        var opts = Options.Create(ApkDownloadService.BuildStaticFileOptions());
+        using var loggerFactory = LoggerFactory.Create(_ => { });
+        var middleware = new StaticFileMiddleware(
+            _ => Task.CompletedTask,
+            env,
+            opts,
+            loggerFactory);
+
+        var ctx = new DefaultHttpContext();
+        ctx.Request.Method = "GET";
+        ctx.Request.Path = "/downloads/friday-ai.apk";
+        ctx.Response.Body = new MemoryStream();
+
+        await middleware.Invoke(ctx);
+
+        Assert.Equal(StatusCodes.Status200OK, ctx.Response.StatusCode);
+        Assert.Equal("application/vnd.android.package-archive", ctx.Response.ContentType);
+        Assert.Contains("attachment", ctx.Response.Headers.ContentDisposition.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("friday-ai.apk", ctx.Response.Headers.ContentDisposition.ToString(), StringComparison.Ordinal);
+
+        ctx.Response.Body.Position = 0;
+        var returnedBytes = ((MemoryStream)ctx.Response.Body).ToArray();
+        Assert.Equal(payload, returnedBytes);
+    }
+
+    [Fact]
+    public async Task HomeViews_RenderDownloadApkButtonResponsively_WithoutBrokenLinkWhenMissing()
+    {
+        var webRoot = Path.Combine(_tempRoot, "wwwroot_views");
+        var downloadsDir = Path.Combine(webRoot, "downloads");
+        Directory.CreateDirectory(downloadsDir);
+        var env = new TestWebHostEnvironment(_tempRoot, webRoot);
+
+        using var mvcServices = BuildMvcRenderServices(env, new ConfigurationBuilder().Build());
+        using var scope = mvcServices.CreateScope();
+
+        // Case 1: APK absent -> visible disabled button, NO broken href="/downloads/friday-ai.apk" anchor
+        var missingHtml = await RenderPartialAsync(scope.ServiceProvider, "_DownloadApkBlock", "hero");
+        Assert.Contains("Download Friday AI APK", missingHtml);
+        Assert.Contains("Platform: Android", missingHtml);
+        Assert.Contains("File type: APK", missingHtml);
+        Assert.DoesNotContain("href=\"/downloads/friday-ai.apk\"", missingHtml);
+        Assert.Contains("is-unavailable", missingHtml);
+
+        // Case 2: APK present -> direct download anchor pointing to /downloads/friday-ai.apk with download attr + actual size
+        File.WriteAllBytes(Path.Combine(downloadsDir, "friday-ai.apk"), new byte[4096]);
+        var presentHtml = await RenderPartialAsync(scope.ServiceProvider, "_DownloadApkBlock", "hero");
+        Assert.Contains("href=\"/downloads/friday-ai.apk\"", presentHtml);
+        Assert.Contains("download=\"friday-ai.apk\"", presentHtml);
+        Assert.Contains("Download Friday AI APK", presentHtml);
+        Assert.Contains("Size: 4 KB", presentHtml);
+        Assert.DoesNotContain("is-unavailable", presentHtml);
+    }
+
+    [Fact]
+    public async Task MobileApiController_ChatAndSessions_ReuseOrchestratorAndPersistHistory()
+    {
+        using var scope = _provider.CreateScope();
+        var controller = BuildMobileApiController(scope, new ConfigurationBuilder().Build());
+
+        var healthRes = await controller.GetHealth(CancellationToken.None);
+        var healthOk = Assert.IsType<OkObjectResult>(healthRes.Result);
+        var health = Assert.IsType<FRIDAY.Controllers.MobileHealthResponse>(healthOk.Value);
+        Assert.Equal("healthy", health.Status);
+        Assert.True(health.GroqConfigured);
+        Assert.True(health.McpToolCount > 10);
+        Assert.False(health.RequiresMobileKey);
+
+        _fakeGroq.EnqueueText("A neural network is a layered mathematical function that learns patterns from examples.");
+        var sendRes = await controller.SendChat(new FridayChatRequest
+        {
+            Message = "What is a neural network?",
+            InputMode = "voice"
+        }, CancellationToken.None);
+        var sendOk = Assert.IsType<OkObjectResult>(sendRes.Result);
+        var chat = Assert.IsType<FridayChatResponse>(sendOk.Value);
+
+        Assert.False(chat.IsError);
+        Assert.NotEqual(Guid.Empty, chat.SessionId);
+        Assert.Equal("voice", chat.InputMode);
+        Assert.Contains("neural network", chat.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(string.IsNullOrWhiteSpace(chat.SpokenSummary));
+
+        var sessionsRes = await controller.GetSessions(CancellationToken.None);
+        var sessionsOk = Assert.IsType<OkObjectResult>(sessionsRes.Result);
+        var sessions = Assert.IsType<List<FRIDAY.Controllers.MobileChatSessionSummaryDto>>(sessionsOk.Value);
+        Assert.Contains(sessions, s => s.Id == chat.SessionId && s.MessageCount >= 2);
+
+        var detailRes = await controller.GetSessionDetail(chat.SessionId, CancellationToken.None);
+        var detailOk = Assert.IsType<OkObjectResult>(detailRes.Result);
+        var detail = Assert.IsType<FRIDAY.Controllers.MobileChatSessionDetailDto>(detailOk.Value);
+        Assert.Equal(2, detail.Messages.Count);
+
+        var deleteRes = await controller.DeleteSession(chat.SessionId, CancellationToken.None);
+        Assert.IsType<OkObjectResult>(deleteRes.Result);
+
+        var afterDelete = await controller.GetSessionDetail(chat.SessionId, CancellationToken.None);
+        Assert.IsType<NotFoundObjectResult>(afterDelete.Result);
+    }
+
+    [Fact]
+    public async Task MobileApiController_TasksAndSummary_SupportCreateOverdueToggleAndDelete()
+    {
+        using var scope = _provider.CreateScope();
+        var controller = BuildMobileApiController(scope, new ConfigurationBuilder().Build());
+
+        var overdueCreate = await controller.CreateTask(new FRIDAY.Controllers.MobileCreateTaskRequest
+        {
+            Title = "Pay electricity bill",
+            Priority = "High",
+            Category = "Finance",
+            DueDateUtc = DateTime.UtcNow.AddDays(-2)
+        }, CancellationToken.None);
+        var createdOverdue = Assert.IsType<FRIDAY.Controllers.MobileTaskDto>(
+            Assert.IsType<CreatedAtActionResult>(overdueCreate.Result).Value);
+        Assert.True(createdOverdue.IsOverdue);
+        Assert.Equal("High", createdOverdue.Priority);
+
+        await controller.CreateTask(new FRIDAY.Controllers.MobileCreateTaskRequest
+        {
+            Title = "Read clean architecture notes",
+            Priority = "Low",
+            DueDateUtc = DateTime.UtcNow.AddDays(2)
+        }, CancellationToken.None);
+
+        var overdueListRes = await controller.GetTasks("overdue", 0, CancellationToken.None);
+        var overdueList = Assert.IsType<FRIDAY.Controllers.MobileTasksResponse>(
+            Assert.IsType<OkObjectResult>(overdueListRes.Result).Value);
+        Assert.Single(overdueList.Tasks);
+        Assert.Equal(1, overdueList.OverdueCount);
+        Assert.Equal(2, overdueList.PendingCount);
+
+        var toggleRes = await controller.ToggleTask(createdOverdue.Id, 0, CancellationToken.None);
+        var toggled = Assert.IsType<FRIDAY.Controllers.MobileTaskDto>(
+            Assert.IsType<OkObjectResult>(toggleRes.Result).Value);
+        Assert.True(toggled.IsCompleted);
+        Assert.False(toggled.IsOverdue);
+
+        var summaryRes = await controller.GetSummary(0, CancellationToken.None);
+        var summary = Assert.IsType<DashboardViewModel>(
+            Assert.IsType<OkObjectResult>(summaryRes.Result).Value);
+        Assert.Equal(1, summary.CompletedTasksThisWeekCount);
+        Assert.Equal(0, summary.OverdueTasksCount);
+
+        var deleteRes = await controller.DeleteTask(createdOverdue.Id, CancellationToken.None);
+        Assert.IsType<OkObjectResult>(deleteRes.Result);
+    }
+
+    [Fact]
+    public async Task MobileApiController_EnforcesOptionalMobileApiKey_WhenConfigured()
+    {
+        using var scope = _provider.CreateScope();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["MobileApi:ApiKey"] = "friday-mobile-secret-token"
+            })
+            .Build();
+
+        var controller = BuildMobileApiController(scope, config);
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        var unauth = await controller.GetTasks("all", 0, CancellationToken.None);
+        Assert.IsType<UnauthorizedResult>(unauth.Result);
+
+        controller.ControllerContext.HttpContext.Request.Headers["X-Friday-Mobile-Key"] = "friday-mobile-secret-token";
+        var authorized = await controller.GetTasks("all", 0, CancellationToken.None);
+        Assert.IsType<OkObjectResult>(authorized.Result);
+    }
+
+    private static FRIDAY.Controllers.MobileApiController BuildMobileApiController(IServiceScope scope, IConfiguration config)
+    {
+        var sp = scope.ServiceProvider;
+        using var lf = LoggerFactory.Create(_ => { });
+        return new FRIDAY.Controllers.MobileApiController(
+            sp.GetRequiredService<IFridayOrchestrator>(),
+            sp.GetRequiredService<IDashboardService>(),
+            sp.GetRequiredService<FridayDbContext>(),
+            sp.GetRequiredService<IGroqLlmClient>(),
+            sp.GetRequiredService<IMcpClient>(),
+            config,
+            sp.GetRequiredService<IHostEnvironment>(),
+            lf.CreateLogger<FRIDAY.Controllers.MobileApiController>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+    }
+
+    private static ServiceProvider BuildMvcRenderServices(IWebHostEnvironment env, IConfiguration config)
+    {
+        var services = new ServiceCollection();
+        env.ApplicationName = typeof(FRIDAY.Controllers.HomeController).Assembly.GetName().Name ?? "FRIDAY";
+        var listener = new DiagnosticListener("Friday.Tests");
+        services.AddSingleton<IWebHostEnvironment>(env);
+        services.AddSingleton<IHostEnvironment>(env);
+        services.AddSingleton<IConfiguration>(config);
+        services.AddSingleton(listener);
+        services.AddSingleton<DiagnosticSource>(listener);
+        services.AddLogging();
+        services.AddSingleton<ApkDownloadService>();
+        services.AddControllersWithViews()
+            .AddApplicationPart(typeof(FRIDAY.Controllers.HomeController).Assembly);
+        return services.BuildServiceProvider();
+    }
+
+    private static async Task<string> RenderPartialAsync(IServiceProvider sp, string viewName, object model)
+    {
+        var viewEngine = sp.GetRequiredService<IRazorViewEngine>();
+        var tempDataProvider = sp.GetRequiredService<ITempDataProvider>();
+        var actionContext = new ActionContext(
+            new DefaultHttpContext { RequestServices = sp },
+            new RouteData(),
+            new ActionDescriptor());
+
+        var viewResult = viewEngine.FindView(actionContext, viewName, isMainPage: false);
+        Assert.True(viewResult.Success, $"Could not find Razor view '{viewName}'.");
+
+        await using var sw = new StringWriter();
+        var viewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), new ModelStateDictionary())
+        {
+            Model = model
+        };
+        var viewContext = new ViewContext(
+            actionContext,
+            viewResult.View,
+            viewData,
+            new TempDataDictionary(actionContext.HttpContext, tempDataProvider),
+            sw,
+            new HtmlHelperOptions());
+
+        await viewResult.View.RenderAsync(viewContext);
+        return sw.ToString();
+    }
+
     public void Dispose()
     {
         _provider.Dispose();
@@ -529,12 +991,35 @@ public class FridayIntegrationTests : IDisposable
         }
     }
 
+    private sealed class FakeWebSearchService : IWebSearchService
+    {
+        public int CallCount { get; private set; }
+        public WebSearchResult NextResult { get; set; } = new() { Success = false, ProviderName = "TestWebSearch" };
+
+        public Task<WebSearchResult> SearchAsync(string query, CancellationToken ct = default)
+        {
+            CallCount++;
+            return Task.FromResult(NextResult);
+        }
+    }
+
     private sealed class ScriptedGroqClient : IGroqLlmClient
     {
         private readonly Queue<LlmCompletionResult> _queue = new();
 
         public bool IsConfigured => true;
         public string ConfiguredModel => "test-scripted-model";
+        public int LastToolSchemaCount { get; private set; }
+        public IReadOnlyList<LlmChatMessage> LastMessages { get; private set; } = Array.Empty<LlmChatMessage>();
+
+        public void EnqueueText(string text)
+        {
+            _queue.Enqueue(new LlmCompletionResult
+            {
+                Success = true,
+                Content = text
+            });
+        }
 
         public void EnqueueToolCall(string toolName, string argsJson)
         {
@@ -562,6 +1047,9 @@ public class FridayIntegrationTests : IDisposable
             IReadOnlyList<McpToolDescriptor> availableTools,
             CancellationToken ct = default)
         {
+            LastMessages = messages;
+            LastToolSchemaCount = availableTools.Count;
+
             if (_queue.Count > 0)
                 return Task.FromResult(_queue.Dequeue());
 
@@ -580,6 +1068,23 @@ public class FridayIntegrationTests : IDisposable
         public string ApplicationName { get; set; } = "Friday.Tests";
         public string ContentRootPath { get; set; }
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    private sealed class TestWebHostEnvironment : IWebHostEnvironment
+    {
+        public TestWebHostEnvironment(string contentRootPath, string webRootPath)
+        {
+            ContentRootPath = contentRootPath;
+            WebRootPath = webRootPath;
+            WebRootFileProvider = new PhysicalFileProvider(webRootPath);
+        }
+
+        public string EnvironmentName { get; set; } = Environments.Development;
+        public string ApplicationName { get; set; } = "Friday.Tests";
+        public string ContentRootPath { get; set; }
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; }
+        public IFileProvider WebRootFileProvider { get; set; }
     }
 }
 

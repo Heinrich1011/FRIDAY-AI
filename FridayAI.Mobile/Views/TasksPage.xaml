@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FridayAI.Mobile.ViewModels"
+             xmlns:views="clr-namespace:FridayAI.Mobile.Views"
+             xmlns:models="clr-namespace:FridayAI.Mobile.Models"
+             x:Class="FridayAI.Mobile.Views.TasksPage"
+             x:DataType="vm:TasksViewModel"
+             x:Name="RootTasksPage"
+             Title="FRIDAY Tasks">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="12,10,12,0" RowSpacing="10" BackgroundColor="{StaticResource FridayBg}">
+
+        <!-- KPI Counters -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+            <Border Style="{StaticResource FridayCard}" Padding="8,7">
+                <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
+                    <Label Text="{Binding PendingCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayCyanBright}" />
+                    <Label Text="Pending" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource FridayCard}" Padding="8,7">
+                <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
+                    <Label Text="{Binding OverdueCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayDanger}" />
+                    <Label Text="Overdue" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource FridayCard}" Padding="8,7">
+                <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
+                    <Label Text="{Binding TodayCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayWarning}" />
+                    <Label Text="Today" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="3" Style="{StaticResource FridayCard}" Padding="8,7">
+                <VerticalStackLayout HorizontalOptions="Center" Spacing="1">
+                    <Label Text="{Binding CompletedCount}" FontFamily="OpenSansSemibold" FontSize="18" HorizontalTextAlignment="Center" TextColor="{StaticResource FridaySuccess}" />
+                    <Label Text="Done" FontSize="11" HorizontalTextAlignment="Center" TextColor="{StaticResource FridayMuted}" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- Quick Add Task Card -->
+        <Border Grid.Row="1" Style="{StaticResource FridayCard}" Padding="10">
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Entry Text="{Binding NewTaskTitle}"
+                           Placeholder="Add a task for FRIDAY..."
+                           ReturnType="Done" />
+                    <Button Grid.Column="1"
+                            Text="+ Add"
+                            Command="{Binding AddTaskCommand}"
+                            Style="{StaticResource FridayPrimaryButton}"
+                            MinimumWidthRequest="76"
+                            HeightRequest="42" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Picker ItemsSource="{Binding PriorityOptions}"
+                            SelectedItem="{Binding SelectedPriority}"
+                            Title="Priority" />
+                    <Entry Grid.Column="1"
+                           Text="{Binding NewTaskCategory}"
+                           Placeholder="Category (optional)" />
+                </Grid>
+
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                    <CheckBox IsChecked="{Binding IncludeDueDate}" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="Due:" VerticalOptions="Center" TextColor="{StaticResource FridayMuted}" FontSize="13" />
+                    <DatePicker Grid.Column="2"
+                                IsEnabled="{Binding IncludeDueDate}"
+                                Date="{Binding NewTaskDueDate}" />
+                </Grid>
+
+                <Label IsVisible="{Binding HasStatusBanner}"
+                       Text="{Binding StatusBanner}"
+                       FontSize="12"
+                       TextColor="{StaticResource FridayCyanBright}"
+                       LineBreakMode="WordWrap" />
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Filter Tabs -->
+        <ScrollView Grid.Row="2" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout Spacing="6">
+                <Button Text="Open" Command="{Binding ChangeFilterCommand}" CommandParameter="open" Style="{StaticResource FridaySecondaryButton}" HeightRequest="36" MinimumHeightRequest="36" Padding="12,4" />
+                <Button Text="Overdue" Command="{Binding ChangeFilterCommand}" CommandParameter="overdue" Style="{StaticResource FridaySecondaryButton}" HeightRequest="36" MinimumHeightRequest="36" Padding="12,4" />
+                <Button Text="High Priority" Command="{Binding ChangeFilterCommand}" CommandParameter="high" Style="{StaticResource FridaySecondaryButton}" HeightRequest="36" MinimumHeightRequest="36" Padding="12,4" />
+                <Button Text="Completed" Command="{Binding ChangeFilterCommand}" CommandParameter="completed" Style="{StaticResource FridaySecondaryButton}" HeightRequest="36" MinimumHeightRequest="36" Padding="12,4" />
+                <Button Text="All" Command="{Binding ChangeFilterCommand}" CommandParameter="all" Style="{StaticResource FridaySecondaryButton}" HeightRequest="36" MinimumHeightRequest="36" Padding="12,4" />
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <!-- Task List -->
+        <RefreshView Grid.Row="3"
+                     IsRefreshing="{Binding IsRefreshing}"
+                     Command="{Binding LoadTasksCommand}">
+            <Grid>
+                <Label IsVisible="{Binding IsEmpty}"
+                       Text="No tasks match this filter yet."
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       TextColor="{StaticResource FridayMuted}" />
+
+                <CollectionView ItemsSource="{Binding Tasks}">
+                    <CollectionView.ItemsLayout>
+                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:MobileTaskItemDto">
+                            <Border Style="{StaticResource FridayCard}" Padding="10">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                                    <Button Text="{Binding CompleteButtonText}"
+                                            Command="{Binding Source={x:Reference RootTasksPage}, Path=ViewModel.ToggleTaskCommand, x:DataType=views:TasksPage}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="{Binding CompleteButtonColor}"
+                                            TextColor="White"
+                                            FontSize="16"
+                                            CornerRadius="20"
+                                            WidthRequest="40"
+                                            HeightRequest="40"
+                                            MinimumWidthRequest="40"
+                                            MinimumHeightRequest="40"
+                                            Padding="0"
+                                            VerticalOptions="Center" />
+
+                                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Title}"
+                                               FontFamily="OpenSansSemibold"
+                                               FontSize="14"
+                                               TextColor="{Binding TitleColor}"
+                                               TextDecorations="{Binding TitleDecorations}"
+                                               LineBreakMode="WordWrap" />
+                                        <Label Text="{Binding MetaLine}"
+                                               FontSize="11"
+                                               TextColor="{Binding MetaColor}"
+                                               LineBreakMode="WordWrap" />
+                                    </VerticalStackLayout>
+
+                                    <Border Grid.Column="2"
+                                            BackgroundColor="{Binding PriorityColor}"
+                                            StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 8"
+                                            Padding="8,4"
+                                            VerticalOptions="Center">
+                                        <Label Text="{Binding PriorityLabel}"
+                                               FontFamily="OpenSansSemibold"
+                                               FontSize="10"
+                                               TextColor="White" />
+                                    </Border>
+
+                                    <Button Grid.Column="3"
+                                            Text="✕"
+                                            Command="{Binding Source={x:Reference RootTasksPage}, Path=ViewModel.DeleteTaskCommand, x:DataType=views:TasksPage}"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="Transparent"
+                                            TextColor="#F87171"
+                                            FontSize="15"
+                                            WidthRequest="38"
+                                            HeightRequest="38"
+                                            MinimumWidthRequest="38"
+                                            MinimumHeightRequest="38"
+                                            Padding="0"
+                                            VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </RefreshView>
+    </Grid>
+</ContentPage>
+

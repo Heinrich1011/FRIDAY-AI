@@ -6,6 +6,7 @@ namespace FRIDAY.Models;
 public class ChatWorkspaceViewModel
 {
     public Guid? ActiveSessionId { get; set; }
+    public bool SkipWelcomeOverlay { get; set; }
     public string ActiveSessionTitle { get; set; } = "Friday Assistant";
     public string UserGreetingName { get; set; } = string.Empty;
     public bool IsGroqConfigured { get; set; }
@@ -56,5 +57,14 @@ public class WorkspaceIndexViewModel
     public string CurrencyCode { get; set; } = "USD";
     public string ActiveTab { get; set; } = "tasks";
     public string? StatusMessage { get; set; }
+}
+
+public class LocationViewModel
+{
+    public string TileUrl { get; set; } = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    public string Attribution { get; set; } = "© OpenStreetMap contributors";
+    public int DefaultZoom { get; set; } = 16;
+    public int MaxZoom { get; set; } = 19;
+    public string InitialAction { get; set; } = string.Empty;
 }
 

@@ -22,7 +22,7 @@ public class HomeController : Controller
         _mcpClient = mcpClient;
     }
 
-    public async Task<IActionResult> Index(Guid? sessionId, CancellationToken ct)
+    public async Task<IActionResult> Index(Guid? sessionId, bool newChat = false, CancellationToken ct = default)
     {
         var profile = await _db.UserProfiles.AsNoTracking().OrderBy(p => p.Id).FirstOrDefaultAsync(ct);
         var recentSessions = await _db.ChatSessions.AsNoTracking()
@@ -74,6 +74,7 @@ public class HomeController : Controller
         var vm = new ChatWorkspaceViewModel
         {
             ActiveSessionId = selectedId,
+            SkipWelcomeOverlay = selectedId.HasValue || newChat,
             ActiveSessionTitle = activeTitle,
             UserGreetingName = profile?.PreferredName ?? profile?.FullName ?? string.Empty,
             IsGroqConfigured = _groq.IsConfigured,

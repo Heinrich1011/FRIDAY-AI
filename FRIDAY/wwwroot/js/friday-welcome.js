@@ -45,7 +45,7 @@
             const isRoot = p === "/" || p === "/home" || p === "/home/index";
             if (!isRoot) return false;
             const params = new URLSearchParams(global.location.search || "");
-            return !params.has("sessionId");
+            return !params.has("sessionId") && params.get("newChat") !== "true";
         } catch {
             return true;
         }

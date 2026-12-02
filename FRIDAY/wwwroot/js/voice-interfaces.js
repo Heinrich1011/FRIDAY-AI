@@ -236,6 +236,17 @@
             this._speakRunId = 0;
             this._speaking = false;
             this._cachedVoices = [];
+            this._chromeResumeTimer = null;
+        }
+
+        unlockOnGesture() {
+            if (!this.isSupported()) return;
+            try {
+                global.speechSynthesis.resume?.();
+                this.getVoicesAsync();
+            } catch {
+                // Ignore browser synthesis warmup quirks
+            }
         }
 
         getProviderName() {
@@ -371,17 +382,20 @@
             utterance.onstart = () => {
                 if (runId !== this._speakRunId) return;
                 this._speaking = true;
+                this._startChromeKeepAlive();
                 options.onStart?.(selectedVoice?.name || "System Default");
             };
 
             utterance.onend = () => {
                 if (runId !== this._speakRunId) return;
+                this._stopChromeKeepAlive();
                 this._speaking = false;
                 options.onEnd?.();
             };
 
             utterance.onerror = (event) => {
                 if (runId !== this._speakRunId) return;
+                this._stopChromeKeepAlive();
                 this._speaking = false;
                 const errType = String(event?.error || "").toLowerCase();
                 if (errType === "canceled" || errType === "interrupted") {
@@ -419,9 +433,33 @@
 
         stop() {
             this._speakRunId++;
+            this._stopChromeKeepAlive();
             this._speaking = false;
             if (this.isSupported()) {
                 try { global.speechSynthesis.cancel(); } catch {}
+            }
+        }
+
+        _startChromeKeepAlive() {
+            this._stopChromeKeepAlive();
+            if (!this.isSupported()) return;
+            this._chromeResumeTimer = setInterval(() => {
+                if (!this._speaking) {
+                    this._stopChromeKeepAlive();
+                    return;
+                }
+                try {
+                    if (global.speechSynthesis.paused) {
+                        global.speechSynthesis.resume();
+                    }
+                } catch {}
+            }, 4000);
+        }
+
+        _stopChromeKeepAlive() {
+            if (this._chromeResumeTimer !== null) {
+                clearInterval(this._chromeResumeTimer);
+                this._chromeResumeTimer = null;
             }
         }
 

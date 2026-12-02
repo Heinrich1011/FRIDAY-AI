@@ -35,6 +35,8 @@ public class FridayOrchestrator : IFridayOrchestrator
     private readonly GroqOptions _groqOptions;
     private readonly IHostEnvironment _env;
     private readonly McpToolRelevanceSelector _toolSelector;
+    private readonly RequestIntentRouter _intentRouter;
+    private readonly IWebSearchService? _webSearch;
     private readonly ILogger<FridayOrchestrator> _logger;
 
     public FridayOrchestrator(
@@ -45,7 +47,9 @@ public class FridayOrchestrator : IFridayOrchestrator
         IOptions<GroqOptions> groqOptions,
         IHostEnvironment env,
         ILogger<FridayOrchestrator> logger,
-        McpToolRelevanceSelector? toolSelector = null)
+        McpToolRelevanceSelector? toolSelector = null,
+        RequestIntentRouter? intentRouter = null,
+        IWebSearchService? webSearch = null)
     {
         _db = db;
         _groq = groq;
@@ -55,6 +59,8 @@ public class FridayOrchestrator : IFridayOrchestrator
         _env = env;
         _logger = logger;
         _toolSelector = toolSelector ?? new McpToolRelevanceSelector();
+        _intentRouter = intentRouter ?? new RequestIntentRouter();
+        _webSearch = webSearch;
     }
 
     public async Task<FridayChatResponse> ProcessMessageAsync(FridayChatRequest request, CancellationToken ct = default)
@@ -146,17 +152,42 @@ public class FridayOrchestrator : IFridayOrchestrator
                 await _db.SaveChangesAsync(ct);
             }
 
-            // 2. Build minimal, privacy-conscious conversation & profile context
-            stage = "MCP_LIST_TOOLS";
-            var allAvailableTools = await _mcpClient.ListToolsAsync(ct);
+            // 2. Intelligently classify request before touching MCP schemas or web search
+            stage = "INTENT_ROUTING";
             var existingTurnContext = ParseTurnContext(session.LastContextJson);
-            var selectedTools = _toolSelector.SelectRelevantTools(userMessage, existingTurnContext, allAvailableTools);
+            var routeKind = _intentRouter.Classify(userMessage, existingTurnContext);
+
+            IReadOnlyList<McpToolDescriptor> allAvailableTools = Array.Empty<McpToolDescriptor>();
+            IReadOnlyList<McpToolDescriptor> selectedTools = Array.Empty<McpToolDescriptor>();
+            WebSearchResult? webSearchResult = null;
+            var activitySummary = new List<string>();
+
+            if (routeKind == FridayRouteKind.PersonalMcp || routeKind == FridayRouteKind.HybridProjectAndGeneral)
+            {
+                stage = "MCP_LIST_TOOLS";
+                allAvailableTools = await _mcpClient.ListToolsAsync(ct);
+                selectedTools = _toolSelector.SelectRelevantTools(userMessage, existingTurnContext, allAvailableTools);
+            }
+            else if (routeKind == FridayRouteKind.CurrentWebInfo)
+            {
+                stage = "WEB_SEARCH_LOOKUP";
+                if (_webSearch is not null)
+                {
+                    webSearchResult = await _webSearch.SearchAsync(userMessage, ct);
+                    activitySummary.Add(webSearchResult.Success && webSearchResult.Hits.Count > 0
+                        ? $"Checked live web sources ({webSearchResult.ProviderName})"
+                        : "Checked live web sources (no results)");
+                }
+                else
+                {
+                    activitySummary.Add("Live web search unavailable");
+                }
+            }
 
             stage = "BUILD_PROMPT_AND_HISTORY";
-            var systemPrompt = await BuildSystemPromptAsync(session, existingTurnContext, userOffset, ct);
+            var systemPrompt = await BuildSystemPromptAsync(session, existingTurnContext, routeKind, webSearchResult, userOffset, ct);
             var historyMessages = await BuildConversationHistoryAsync(session.Id, userRecord.Id, systemPrompt, userMessage, ct);
 
-            var activitySummary = new List<string>();
             var debugTools = new List<string>();
             TableResult? latestTable = null;
             ChartConfiguration? latestChart = null;
@@ -332,7 +363,7 @@ public class FridayOrchestrator : IFridayOrchestrator
                 }
 
                 // If a tool failed (e.g., unknown tool or missing lookup), expand to full toolset once before retrying
-                if (roundHadFailure && !usedExpandedToolset)
+                if (roundHadFailure && !usedExpandedToolset && allAvailableTools.Count > 0)
                 {
                     selectedTools = allAvailableTools;
                     usedExpandedToolset = true;
@@ -383,6 +414,7 @@ public class FridayOrchestrator : IFridayOrchestrator
             await UpdateSessionTurnContextAsync(
                 session,
                 existingTurnContext,
+                routeKind,
                 touchedModules,
                 debugTools,
                 capturedEntities,
@@ -568,6 +600,8 @@ public class FridayOrchestrator : IFridayOrchestrator
     private async Task<string> BuildSystemPromptAsync(
         ChatSession session,
         ConversationTurnContext? turnContext,
+        FridayRouteKind routeKind,
+        WebSearchResult? webSearchResult,
         TimeSpan userOffset,
         CancellationToken ct)
     {
@@ -575,19 +609,61 @@ public class FridayOrchestrator : IFridayOrchestrator
         var profile = await _db.UserProfiles.AsNoTracking().FirstOrDefaultAsync(ct);
 
         var sb = new StringBuilder();
-        sb.AppendLine("You are Friday, an intelligent, trustworthy, concise Personal AI Life Assistant.");
+        sb.AppendLine("You are Friday, an intelligent, trustworthy, conversational Personal & General AI Assistant.");
         sb.AppendLine($"Local date/time: {localNow:yyyy-MM-dd HH:mm} ({localNow:dddd}), UTC{FormatOffset(userOffset)}.");
         sb.AppendLine();
-        sb.AppendLine("OPERATING PRINCIPLES:");
-        sb.AppendLine("1. REAL DATA ONLY: Always inspect stored SQLite/file data via tools first; never invent tasks, events, notes, projects, finances, health metrics, or counts.");
-        sb.AppendLine("2. EMPTY RESULTS: If zero matching records exist, say clearly what you checked and offer a helpful next action (e.g. creating one).");
-        sb.AppendLine("3. MULTI-MODULE REASONING: For broad questions ('What should I focus on?', 'Summarize my week', 'Do I have enough time?'), combine data across tasks, overdue items, schedule conflicts, and active projects before answering.");
-        sb.AppendLine("4. TRANSPARENT PRIORITIZATION: Explain priority rankings clearly (overdue weight, due date urgency, priority level, linked project impact).");
-        sb.AppendLine("5. CONVERSATIONAL MEMORY: Resolve pronouns and ordinals ('that', 'it', 'first one', 'that task/project') using the recent entities below, passing exact record IDs or exact titles to tools.");
-        sb.AppendLine("6. AMBIGUITY & DESTRUCTIVE SAFETY: If a tool returns ambiguous candidates, list the choices with IDs and ask which one. When asked to delete, remove, or erase a record, ALWAYS invoke the appropriate delete tool immediately (never ask in plain text without calling the tool; the backend confirmation gatekeeper intercepts deletions safely).");
-        sb.AppendLine("7. NATURAL CONCISE TONE: Be clear, helpful, and direct without filler ('Certainly!'). Never expose internal tool names, schema keys, or stack details.");
-        sb.AppendLine("8. TABLES, CHARTS & REMINDERS: Keep summaries punchy when structured tables/charts are shown. Use `create_event` (reminder block) or task `due_date` updates when asked for reminders.");
-        sb.AppendLine("9. HEALTH & FINANCE CARE: Never claim medical diagnoses from wellness logs; never present personal expense stats as regulated financial advice.");
+
+        if (routeKind == FridayRouteKind.GeneralKnowledge)
+        {
+            sb.AppendLine("OPERATING PRINCIPLES (GENERAL KNOWLEDGE & CONVERSATION):");
+            sb.AppendLine("1. BROAD KNOWLEDGE: Answer science, technology, programming, C#, ASP.NET Core, web dev, AI/ML, MCP, math, history, geography, business, education, cybersecurity, agriculture, and everyday questions directly and accurately.");
+            sb.AppendLine("2. VOICE-FRIENDLY STRUCTURE: Put a crisp 1-2 sentence core explanation first, then add structured Markdown/code examples if useful for reading in chat.");
+            sb.AppendLine("3. CONVERSATIONAL MEMORY: Use the prior conversation messages naturally to understand follow-ups ('it', 'that', 'simpler terms', comparisons).");
+            sb.AppendLine("4. HONESTY: Never claim you queried personal SQLite data when no tools were used, and never fabricate real-time news/weather/prices you do not have.");
+        }
+        else if (routeKind == FridayRouteKind.CurrentWebInfo)
+        {
+            sb.AppendLine("OPERATING PRINCIPLES (CURRENT / TIME-SENSITIVE INFORMATION):");
+            if (webSearchResult is { Success: true } && webSearchResult.Hits.Count > 0)
+            {
+                sb.AppendLine("1. GROUND IN LIVE SEARCH: Answer strictly using the verified live web results below. Include concise Markdown source attribution links in your written response.");
+                sb.AppendLine("2. NO FABRICATION: If the results below do not fully answer part of the question, state clearly what is verified vs missing.");
+                sb.AppendLine("3. CONVERSATIONAL FIRST: Start with a clear direct answer suitable for listening aloud.");
+                sb.AppendLine();
+                sb.AppendLine($"VERIFIED LIVE WEB RESULTS ({webSearchResult.ProviderName}):");
+                for (int i = 0; i < webSearchResult.Hits.Count; i++)
+                {
+                    var h = webSearchResult.Hits[i];
+                    sb.AppendLine($"{i + 1}. Title: {h.Title} | Source: {h.Source} | URL: {h.Url}");
+                    if (!string.IsNullOrWhiteSpace(h.Snippet))
+                        sb.AppendLine($"   Snippet: {h.Snippet}");
+                }
+            }
+            else
+            {
+                sb.AppendLine("1. HONEST UNAVAILABILITY: Live web search returned no verified results or could not reach external sources right now.");
+                sb.AppendLine("2. DO NOT FABRICATE: Never guess or invent current news, weather, prices, versions, or current officeholders. Politely inform the user that live web results could not be retrieved right now.");
+            }
+        }
+        else
+        {
+            sb.AppendLine(routeKind == FridayRouteKind.HybridProjectAndGeneral
+                ? "OPERATING PRINCIPLES (HYBRID KNOWLEDGE + PERSONAL WORKSPACE):"
+                : "OPERATING PRINCIPLES:");
+            sb.AppendLine("1. REAL DATA ONLY: Always inspect stored SQLite/file data via tools before citing personal records; never invent tasks, events, notes, projects, finances, health metrics, or counts.");
+            if (routeKind == FridayRouteKind.HybridProjectAndGeneral)
+            {
+                sb.AppendLine("   Also combine your broad technical/general knowledge seamlessly with any retrieved workspace/project records.");
+            }
+            sb.AppendLine("2. EMPTY RESULTS: If zero matching personal records exist, state clearly what you checked without inventing records.");
+            sb.AppendLine("3. MULTI-MODULE REASONING: For broad questions ('What should I focus on?', 'Summarize my week', 'Do I have enough time?'), combine data across tasks, overdue items, schedule conflicts, and active projects before answering.");
+            sb.AppendLine("4. TRANSPARENT PRIORITIZATION: Explain priority rankings clearly (overdue weight, due date urgency, priority level, linked project impact).");
+            sb.AppendLine("5. CONVERSATIONAL MEMORY: Resolve pronouns and ordinals ('that', 'it', 'first one', 'that task/project') using recent conversation context and entities below.");
+            sb.AppendLine("6. AMBIGUITY & DESTRUCTIVE SAFETY: If a tool returns ambiguous candidates, list the choices with IDs and ask which one. When asked to delete/remove a record, ALWAYS invoke the appropriate delete tool immediately (never ask in plain text without calling the tool; the backend confirmation gatekeeper enforces approval safely).");
+            sb.AppendLine("7. NATURAL CONCISE TONE: Be clear, helpful, and direct without exposing internal tool names, schema keys, or stack details.");
+            sb.AppendLine("8. TABLES, CHARTS & REMINDERS: Keep summaries punchy when structured tables/charts are shown. Use `create_event` or task `due_date` updates when asked for reminders.");
+            sb.AppendLine("9. HEALTH & FINANCE CARE: Never claim medical diagnoses from wellness logs; never present personal expense stats as regulated financial advice.");
+        }
 
         if (profile is not null)
         {
@@ -675,6 +751,7 @@ public class FridayOrchestrator : IFridayOrchestrator
     private async Task UpdateSessionTurnContextAsync(
         ChatSession session,
         ConversationTurnContext? previousContext,
+        FridayRouteKind routeKind,
         List<string> modules,
         List<string> tools,
         List<RecentEntityRef> capturedEntities,
@@ -688,6 +765,7 @@ public class FridayOrchestrator : IFridayOrchestrator
 
         var next = new ConversationTurnContext
         {
+            LastRouteKind = routeKind.ToString(),
             RecentModules = modules.Count > 0 ? modules.Distinct(StringComparer.OrdinalIgnoreCase).Take(6).ToList() : (previousContext?.RecentModules ?? new()),
             RecentTools = tools.Count > 0 ? tools.Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList() : (previousContext?.RecentTools ?? new()),
             LastSearchQuery = !string.IsNullOrWhiteSpace(searchQuery) ? searchQuery : previousContext?.LastSearchQuery,

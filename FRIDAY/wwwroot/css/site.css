@@ -669,6 +669,13 @@ html, body.friday-body {
     background-color: var(--friday-surface-2);
     border-color: rgba(148, 163, 184, 0.25);
     color: var(--friday-text);
+    color-scheme: dark;
+}
+
+.form-control::placeholder,
+textarea.form-control::placeholder {
+    color: var(--friday-muted);
+    opacity: 1;
 }
 
 .form-control:focus, .form-select:focus {
@@ -1155,5 +1162,761 @@ html, body.friday-body {
 
     .voice-settings-bar {
         padding: 0.65rem 0.85rem;
+    }
+}
+
+/* FRIDAY Location & Live Map HUD */
+.friday-location-heading {
+    letter-spacing: 0.06em;
+    color: #e0f2fe;
+}
+
+.friday-privacy-pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #67e8f9;
+    padding: 0.28rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(6, 182, 212, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+}
+
+.friday-location-hud {
+    background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.08), transparent 45%), var(--friday-surface);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    box-shadow: 0 12px 34px rgba(2, 6, 23, 0.45);
+}
+
+.friday-map-frame {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: #09111e;
+}
+
+.friday-map-canvas {
+    width: 100%;
+    height: 360px;
+    z-index: 1;
+}
+
+.friday-map-canvas-lg {
+    height: clamp(320px, 52vh, 540px);
+}
+
+.friday-map-canvas-inline {
+    height: 245px;
+}
+
+.friday-telemetry-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--friday-border);
+    border-radius: 10px;
+    padding: 0.65rem 0.85rem;
+    height: 100%;
+}
+
+.friday-telemetry-value {
+    font-size: 0.96rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+}
+
+.friday-loc-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.68rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    color: #e2e8f0;
+}
+
+.friday-loc-status-pill[data-location-state="LOCATION_REQUESTING"] {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+}
+
+.friday-loc-status-pill[data-location-state="LOCATION_ACTIVE"] {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+}
+
+.friday-loc-status-pill[data-location-state="LOCATION_TRACKING"] {
+    background: rgba(6, 182, 212, 0.2);
+    border-color: rgba(34, 211, 238, 0.65);
+    color: #67e8f9;
+    box-shadow: 0 0 14px rgba(6, 182, 212, 0.28);
+}
+
+.friday-loc-status-pill[data-location-state="LOCATION_DENIED"],
+.friday-loc-status-pill[data-location-state="LOCATION_UNAVAILABLE"],
+.friday-loc-status-pill[data-location-state="LOCATION_ERROR"] {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(248, 113, 113, 0.5);
+    color: #fecaca;
+}
+
+.btn-friday-location-primary,
+.btn-friday-location-track,
+.btn-friday-location-stop,
+.btn-friday-location-center {
+    min-height: 40px;
+    padding: 0.45rem 1rem;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-friday-location-center {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #bae6fd;
+}
+
+.btn-friday-location-center:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.24);
+    color: #fff;
+}
+
+.friday-tracking-pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.28rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.friday-tracking-pill.is-tracking-on {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(52, 211, 153, 0.65);
+    color: #6ee7b7;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);
+}
+
+.friday-tracking-pill.is-tracking-on::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+    animation: fridayLocationPulse 1.5s infinite ease-out;
+}
+
+.btn-friday-location-primary {
+    background: linear-gradient(135deg, #06b6d4, #2563eb);
+    border: 1px solid rgba(103, 232, 249, 0.5);
+    color: #fff;
+}
+
+.btn-friday-location-primary:hover:not(:disabled) {
+    color: #fff;
+    box-shadow: 0 0 18px rgba(6, 182, 212, 0.45);
+}
+
+.btn-friday-location-track {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #6ee7b7;
+}
+
+.btn-friday-location-track:hover:not(:disabled),
+.btn-friday-location-track.is-tracking {
+    background: rgba(16, 185, 129, 0.26);
+    border-color: #34d399;
+    color: #ecfdf5;
+}
+
+.btn-friday-location-stop {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(248, 113, 113, 0.48);
+    color: #fecaca;
+}
+
+.btn-friday-location-stop:hover:not(:disabled) {
+    background: rgba(220, 38, 38, 0.35);
+    color: #fff;
+}
+
+.btn-friday-location-primary:disabled,
+.btn-friday-location-track:disabled,
+.btn-friday-location-stop:disabled,
+.btn-friday-location-center:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.home-location-dock {
+    margin: 0.75rem 1.25rem 0;
+    padding: 0.85rem 1rem;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(2, 6, 23, 0.5);
+    flex-shrink: 0;
+}
+
+/* Custom FRIDAY Beacon Marker */
+.friday-map-marker-host {
+    background: transparent;
+    border: none;
+}
+
+.friday-map-marker {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.friday-map-marker-core {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #22d3ee;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.95);
+    z-index: 2;
+}
+
+.friday-map-marker-pulse {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(34, 211, 238, 0.75);
+    background: rgba(6, 182, 212, 0.22);
+    animation: fridayLocationPulse 1.9s infinite ease-out;
+}
+
+@keyframes fridayLocationPulse {
+    0% { transform: scale(0.55); opacity: 0.95; }
+    100% { transform: scale(1.65); opacity: 0; }
+}
+
+.friday-map-frame .leaflet-popup-content-wrapper,
+.friday-map-frame .leaflet-popup-tip {
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.friday-map-popup {
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.friday-map-frame .leaflet-control-attribution {
+    background: rgba(15, 23, 42, 0.85);
+    color: #cbd5e1;
+    font-size: 11px;
+}
+
+.friday-map-frame .leaflet-control-attribution a {
+    color: #67e8f9;
+}
+
+@media (max-width: 767.98px) {
+    .friday-map-canvas-lg {
+        height: 300px;
+    }
+
+    .friday-map-canvas-inline {
+        height: 170px;
+    }
+
+    .home-location-dock {
+        margin: 0.45rem 0.65rem 0;
+        padding: 0.65rem 0.75rem;
+        max-height: 46dvh;
+        overflow-y: auto;
+    }
+}
+
+/* Persistent Voice Mode Toggle & Unified Live Voice HUD */
+.friday-voice-master-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.34rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--friday-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.friday-voice-master-btn:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #fff;
+}
+
+.voice-master-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64748b;
+    transition: all 0.2s ease;
+}
+
+.voice-master-pill {
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.25);
+    color: #cbd5e1;
+    font-size: 0.72rem;
+}
+
+.friday-voice-master-btn.is-on {
+    border-color: rgba(34, 211, 238, 0.72);
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(79, 70, 229, 0.28));
+    color: #e0f2fe;
+    box-shadow: 0 0 18px rgba(6, 182, 212, 0.32);
+}
+
+.friday-voice-master-btn.is-on .voice-master-dot {
+    background: #22d3ee;
+    box-shadow: 0 0 10px #22d3ee;
+    animation: fridayLocationPulse 1.5s infinite ease-out;
+}
+
+.friday-voice-master-btn.is-on .voice-master-pill {
+    background: rgba(34, 211, 238, 0.28);
+    color: #67e8f9;
+}
+
+.voice-live-hud {
+    margin: 0.7rem 1.25rem 0;
+    padding: 0.8rem 1rem;
+    border-radius: 14px;
+    background: radial-gradient(circle at top left, rgba(6, 182, 212, 0.14), transparent 55%), rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.48);
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.voice-live-hud[data-voice-state="LISTENING"] .voice-status-badge {
+    background: rgba(6, 182, 212, 0.18);
+    border-color: rgba(34, 211, 238, 0.65);
+    color: #67e8f9;
+}
+
+.voice-live-hud[data-voice-state="PROCESSING"] .voice-status-badge,
+.voice-live-hud[data-voice-state="RETURNING_TO_LISTENING"] .voice-status-badge {
+    background: rgba(99, 102, 241, 0.18);
+    border-color: rgba(129, 140, 248, 0.65);
+    color: #c7d2fe;
+}
+
+.voice-live-hud[data-voice-state="SPEAKING"] .voice-status-badge {
+    background: rgba(14, 165, 233, 0.2);
+    border-color: rgba(56, 189, 248, 0.72);
+    color: #7dd3fc;
+}
+
+.voice-live-hud[data-voice-state="ERROR"] .voice-status-badge {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(248, 113, 113, 0.6);
+    color: #fca5a5;
+}
+
+.voice-live-hud-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.voice-live-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 240px;
+}
+
+.voice-live-meta {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.voice-status-sub {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--friday-muted);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.voice-orb-mini {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.voice-orb-avatar-mini {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: contain;
+    background: #01040c;
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    position: relative;
+    z-index: 2;
+}
+
+.voice-orb-mini[data-voice-state="LISTENING"] .voice-orb-halo {
+    border-color: #22d3ee;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.55);
+    animation: voiceHaloPulse 1.5s infinite ease-in-out;
+}
+
+.voice-orb-mini[data-voice-state="PROCESSING"] .voice-orb-halo,
+.voice-orb-mini[data-voice-state="RETURNING_TO_LISTENING"] .voice-orb-halo {
+    border-color: #818cf8;
+    border-top-color: #22d3ee;
+    animation: voiceSpin 1.3s linear infinite;
+}
+
+.voice-orb-mini[data-voice-state="SPEAKING"] .voice-orb-halo {
+    border-color: #38bdf8;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+    animation: voiceHaloPulse 1.1s infinite ease-in-out;
+}
+
+.voice-live-wave-wrap {
+    flex: 0 1 220px;
+    min-width: 150px;
+}
+
+.voice-visualizer-canvas-compact {
+    width: 100%;
+    height: 42px;
+    display: block;
+}
+
+.voice-live-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.voice-mute-btn.is-muted {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+}
+
+.voice-live-hud-bottom {
+    margin-top: 0.55rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.voice-live-transcript {
+    font-size: 0.86rem;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 220px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.voice-picker-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.voice-active-name {
+    font-size: 0.74rem;
+    color: var(--friday-muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+    .chat-stage-header {
+        padding: 0.5rem 0.72rem;
+        gap: 0.42rem;
+    }
+
+    .chat-welcome {
+        padding: 0.65rem 0.35rem;
+        margin: 0 auto;
+    }
+
+    .chat-welcome h3 {
+        font-size: 1.15rem;
+    }
+
+    .chat-welcome p {
+        font-size: 0.86rem;
+    }
+
+    .friday-hero-logo-wrap {
+        width: 76px;
+        height: 76px;
+        margin-bottom: 0.6rem;
+    }
+
+    .voice-live-hud {
+        margin: 0.42rem 0.6rem 0;
+        padding: 0.6rem 0.72rem;
+        max-height: 46dvh;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .voice-live-hud-top {
+        gap: 0.5rem;
+    }
+
+    .voice-live-left {
+        flex: 1 1 100%;
+        gap: 0.55rem;
+        align-items: flex-start;
+    }
+
+    .voice-orb-mini {
+        width: 40px;
+        height: 40px;
+    }
+
+    .voice-orb-avatar-mini {
+        width: 32px;
+        height: 32px;
+    }
+
+    .voice-live-hud .voice-status-badge {
+        font-size: 0.74rem;
+        padding: 0.22rem 0.62rem;
+    }
+
+    .voice-telemetry-label {
+        font-size: 0.66rem;
+    }
+
+    .voice-status-sub {
+        font-size: 0.77rem;
+        line-height: 1.3;
+    }
+
+    .voice-live-wave-wrap {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .voice-visualizer-canvas-compact {
+        height: 28px;
+    }
+
+    .voice-live-controls {
+        width: 100%;
+        gap: 0.35rem;
+    }
+
+    .voice-live-controls .btn,
+    .voice-live-controls .voice-stop-btn {
+        font-size: 0.77rem;
+        padding: 0.26rem 0.6rem;
+        min-height: 32px;
+    }
+
+    .voice-live-hud-bottom {
+        margin-top: 0.42rem;
+        padding-top: 0.42rem;
+        gap: 0.4rem;
+    }
+
+    .voice-live-transcript {
+        flex: 1 1 100%;
+        font-size: 0.8rem;
+        line-height: 1.35;
+    }
+
+    .voice-picker-wrap {
+        width: 100%;
+    }
+
+    .voice-picker-wrap .form-select {
+        max-width: 100%;
+        font-size: 0.78rem;
+    }
+
+    .voice-active-name {
+        flex: 1 1 150px;
+        font-size: 0.71rem;
+    }
+
+    #voiceErrorBanner {
+        font-size: 0.78rem;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+}
+
+/* FRIDAY Android APK Download CTA */
+.friday-apk-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+    max-width: 100%;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    background: radial-gradient(circle at top left, rgba(6, 182, 212, 0.14), rgba(79, 70, 229, 0.1) 62%), rgba(15, 23, 42, 0.76);
+}
+
+.friday-apk-hero {
+    margin: 1rem auto 0;
+    padding: 0.78rem 1rem;
+    max-width: 440px;
+    align-items: center;
+    text-align: center;
+}
+
+.friday-apk-sidebar,
+.friday-apk-drawer {
+    padding: 0.62rem 0.68rem;
+    align-items: stretch;
+    text-align: left;
+}
+
+.friday-apk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.55rem 1.15rem;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.52);
+    background: linear-gradient(135deg, #0891b2, #4f46e5);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    transition: transform 0.12s ease, box-shadow 0.16s ease, opacity 0.14s ease, border-color 0.16s ease;
+}
+
+.friday-apk-sidebar .friday-apk-btn,
+.friday-apk-drawer .friday-apk-btn {
+    width: 100%;
+    font-size: 0.82rem;
+    padding: 0.48rem 0.75rem;
+}
+
+.friday-apk-btn:not(.is-unavailable):hover {
+    color: #fff;
+    border-color: rgba(103, 232, 249, 0.85);
+    box-shadow: 0 6px 20px rgba(6, 182, 212, 0.34);
+    transform: translateY(-1px);
+}
+
+.friday-apk-btn:not(.is-unavailable):active {
+    transform: translateY(1px) scale(0.985);
+    box-shadow: 0 2px 10px rgba(6, 182, 212, 0.24);
+    opacity: 0.92;
+}
+
+.friday-apk-btn:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+}
+
+.friday-apk-btn.is-unavailable {
+    background: rgba(30, 41, 59, 0.78);
+    border-color: rgba(148, 163, 184, 0.28);
+    color: var(--friday-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+    opacity: 0.84;
+}
+
+.friday-apk-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    font-size: 0.74rem;
+    color: var(--friday-muted);
+    line-height: 1.35;
+}
+
+.friday-apk-sidebar .friday-apk-meta,
+.friday-apk-drawer .friday-apk-meta {
+    justify-content: flex-start;
+    font-size: 0.72rem;
+}
+
+.friday-apk-note {
+    font-size: 0.72rem;
+    color: var(--friday-muted);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.friday-apk-note code {
+    color: #7dd3fc;
+    font-size: 0.7rem;
+}
+
+@media (max-width: 767.98px) {
+    .friday-apk-hero {
+        margin-top: 0.75rem;
+        padding: 0.65rem 0.75rem;
+        width: 100%;
+    }
+
+    .friday-apk-hero .friday-apk-btn {
+        width: 100%;
     }
 }

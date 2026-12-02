@@ -1,8 +1,9 @@
 <Solution>
   <Project Path="Friday.Core/Friday.Core.csproj" />
   <Project Path="Friday.Infrastructure/Friday.Infrastructure.csproj" />
-  <Project Path="Friday.Mcp/Friday.Mcp.csproj" />
   <Project Path="Friday.Mcp.Server/Friday.Mcp.Server.csproj" />
-  <Project Path="FRIDAY/FRIDAY.csproj" />
+  <Project Path="Friday.Mcp/Friday.Mcp.csproj" />
   <Project Path="Friday.Tests/Friday.Tests.csproj" />
+  <Project Path="FRIDAY/FRIDAY.csproj" />
+  <Project Path="FridayAI.Mobile/FridayAI.Mobile.csproj" Id="788c988d-537f-444c-a09a-176dd0ae19b7" />
 </Solution>

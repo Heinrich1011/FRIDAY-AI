@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FridayAI.Mobile.ViewModels"
+             xmlns:views="clr-namespace:FridayAI.Mobile.Views"
+             xmlns:models="clr-namespace:FridayAI.Mobile.Models"
+             x:Class="FridayAI.Mobile.Views.ChatPage"
+             x:DataType="vm:ChatViewModel"
+             x:Name="RootChatPage"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" BackgroundColor="{StaticResource FridayBg}">
+
+        <!-- Top Mobile HUD Bar -->
+        <Grid Grid.Row="0" RowDefinitions="Auto,1" BackgroundColor="{StaticResource FridaySurface}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Padding="12,10">
+                <Border WidthRequest="36"
+                        HeightRequest="36"
+                        StrokeShape="RoundRectangle 18"
+                        Stroke="{StaticResource FridayCyanBright}"
+                        StrokeThickness="1.2"
+                        BackgroundColor="#01040C"
+                        VerticalOptions="Center">
+                    <Image Source="friday_logo.jpg" Aspect="AspectFit" />
+                </Border>
+
+                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                    <Label Text="{Binding SessionTitle}"
+                           FontFamily="OpenSansSemibold"
+                           FontSize="15"
+                           TextColor="{StaticResource FridayText}"
+                           LineBreakMode="TailTruncation"
+                           MaxLines="1" />
+                    <HorizontalStackLayout Spacing="5">
+                        <BoxView WidthRequest="7"
+                                 HeightRequest="7"
+                                 CornerRadius="4"
+                                 VerticalOptions="Center"
+                                 Color="{Binding BackendStatusColor}" />
+                        <Label Text="{Binding BackendStatusLabel}"
+                               FontSize="11"
+                               TextColor="{StaticResource FridayMuted}"
+                               LineBreakMode="TailTruncation" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Persistent Voice Mode ON/OFF Pill -->
+                <Button Grid.Column="2"
+                        Command="{Binding ToggleVoiceModeCommand}"
+                        Text="{Binding VoiceToggleLabel, StringFormat='VOICE: {0}'}"
+                        BackgroundColor="{Binding VoiceToggleBgColor}"
+                        BorderColor="{Binding VoiceToggleBorderColor}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource FridayText}"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="12"
+                        CornerRadius="18"
+                        Padding="12,6"
+                        MinimumHeightRequest="38"
+                        HeightRequest="38"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Toggle persistent hands-free Voice Mode" />
+
+                <Button Grid.Column="3"
+                        Command="{Binding StartNewConversationCommand}"
+                        Text="+ New"
+                        Style="{StaticResource FridaySecondaryButton}"
+                        FontSize="12"
+                        Padding="10,6"
+                        MinimumHeightRequest="38"
+                        HeightRequest="38"
+                        VerticalOptions="Center"
+                        SemanticProperties.Description="Start new conversation" />
+            </Grid>
+            <BoxView Grid.Row="1" HeightRequest="1" BackgroundColor="{StaticResource FridayBorder}" />
+        </Grid>
+
+        <!-- Persistent Voice Mode HUD -->
+        <Border Grid.Row="1"
+                IsVisible="{Binding IsVoiceHudVisible}"
+                Margin="10,8,10,0"
+                Style="{StaticResource FridayCard}"
+                Stroke="{StaticResource FridayCyan}"
+                BackgroundColor="#0F172A">
+            <VerticalStackLayout Spacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <!-- Animated Voice Orb -->
+                    <Grid WidthRequest="46" HeightRequest="46" VerticalOptions="Center">
+                        <Border x:Name="VoiceOrbRing"
+                                WidthRequest="46"
+                                HeightRequest="46"
+                                StrokeShape="RoundRectangle 23"
+                                Stroke="{Binding VoiceDotColor}"
+                                StrokeThickness="2"
+                                BackgroundColor="Transparent" />
+                        <Border WidthRequest="34"
+                                HeightRequest="34"
+                                StrokeShape="RoundRectangle 17"
+                                StrokeThickness="1"
+                                Stroke="{StaticResource FridayCyanBright}"
+                                BackgroundColor="#01040C"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center">
+                            <Image Source="friday_logo.jpg" Aspect="AspectFit" />
+                        </Border>
+                    </Grid>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{Binding VoiceStatusBadge}"
+                               FontFamily="OpenSansSemibold"
+                               FontSize="13"
+                               TextColor="{StaticResource FridayCyanBright}" />
+                        <Label Text="{Binding VoiceStatusText}"
+                               FontSize="12"
+                               TextColor="{StaticResource FridayMuted}"
+                               LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- Heard Transcript Strip -->
+                <Border BackgroundColor="#0B1120"
+                        Stroke="{StaticResource FridayBorder}"
+                        StrokeShape="RoundRectangle 8"
+                        Padding="8,6">
+                    <Label Text="{Binding HeardTranscript, StringFormat='HEARD: {0}'}"
+                           FontSize="12"
+                           TextColor="{StaticResource FridayText}"
+                           LineBreakMode="WordWrap" />
+                </Border>
+
+                <!-- Error Banner if Microphone / Recognition Fails -->
+                <Border IsVisible="{Binding HasVoiceError}"
+                        BackgroundColor="#3F151D"
+                        Stroke="{StaticResource FridayDanger}"
+                        StrokeShape="RoundRectangle 8"
+                        Padding="8,6">
+                    <Label Text="{Binding VoiceErrorText}"
+                           FontSize="12"
+                           TextColor="#FECACA"
+                           LineBreakMode="WordWrap" />
+                </Border>
+
+                <!-- Voice Action Controls -->
+                <FlexLayout Wrap="Wrap" JustifyContent="Start" AlignItems="Center">
+                    <Button IsVisible="{Binding IsSpeaking}"
+                            Command="{Binding StopSpeakingCommand}"
+                            Text="■ Stop Speaking"
+                            BackgroundColor="#7F1D1D"
+                            BorderColor="{StaticResource FridayDanger}"
+                            BorderWidth="1"
+                            TextColor="#FECACA"
+                            FontSize="12"
+                            CornerRadius="8"
+                            Padding="10,6"
+                            Margin="0,0,6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+
+                    <Button Command="{Binding ToggleMuteCommand}"
+                            Text="{Binding IsMuted, StringFormat='Mute: {0}'}"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            FontSize="12"
+                            Padding="10,6"
+                            Margin="0,0,6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+
+                    <Button IsEnabled="{Binding CanReplayLastReply}"
+                            Command="{Binding ReplayLastReplyCommand}"
+                            Text="Replay"
+                            Style="{StaticResource FridaySecondaryButton}"
+                            FontSize="12"
+                            Padding="10,6"
+                            Margin="0,0,6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+
+                    <Button IsVisible="{Binding ShowRetryMic}"
+                            Command="{Binding RetryMicCommand}"
+                            Text="Retry Mic"
+                            BackgroundColor="#451A03"
+                            BorderColor="{StaticResource FridayWarning}"
+                            BorderWidth="1"
+                            TextColor="#FDE68A"
+                            FontSize="12"
+                            CornerRadius="8"
+                            Padding="10,6"
+                            Margin="0,0,6,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+
+                    <Button Command="{Binding DismissVoiceNoticeCommand}"
+                            Text="{Binding VoiceDismissLabel}"
+                            BackgroundColor="Transparent"
+                            BorderColor="{StaticResource FridayDanger}"
+                            BorderWidth="1"
+                            TextColor="#FCA5A5"
+                            FontSize="12"
+                            CornerRadius="8"
+                            Padding="10,6"
+                            Margin="0,0,0,4"
+                            MinimumHeightRequest="36"
+                            HeightRequest="36" />
+                </FlexLayout>
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Chat Area (Welcome State + Conversation Feed) -->
+        <Grid Grid.Row="2" Padding="10,8,10,6">
+
+            <!-- Welcome Empty State -->
+            <ScrollView IsVisible="{Binding IsEmptyState}">
+                <VerticalStackLayout Padding="8,16" Spacing="12" VerticalOptions="Center">
+                    <Border WidthRequest="84"
+                            HeightRequest="84"
+                            StrokeShape="RoundRectangle 42"
+                            Stroke="{StaticResource FridayCyanBright}"
+                            StrokeThickness="2"
+                            BackgroundColor="#01040C"
+                            HorizontalOptions="Center">
+                        <Image Source="friday_logo.jpg" Aspect="AspectFit" />
+                    </Border>
+
+                    <Label Text="Hello. I'm FRIDAY."
+                           FontFamily="OpenSansSemibold"
+                           FontSize="22"
+                           TextColor="{StaticResource FridayText}"
+                           HorizontalTextAlignment="Center" />
+
+                    <Label Text="Ask anything naturally — tasks, schedule, general knowledge, live web updates, or toggle VOICE: ON above for hands-free conversation."
+                           FontSize="13"
+                           TextColor="{StaticResource FridayMuted}"
+                           HorizontalTextAlignment="Center"
+                           LineBreakMode="WordWrap" />
+
+                    <VerticalStackLayout Spacing="8" Margin="0,6,0,0">
+                        <Button Text="What tasks do I have today?"
+                                Command="{Binding SendSuggestedPromptCommand}"
+                                CommandParameter="What tasks do I have today?"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                HorizontalOptions="Fill" />
+                        <Button Text="Add a high priority task to review my report tomorrow."
+                                Command="{Binding SendSuggestedPromptCommand}"
+                                CommandParameter="Add a high priority task to review my report tomorrow."
+                                Style="{StaticResource FridaySecondaryButton}"
+                                HorizontalOptions="Fill" />
+                        <Button Text="Explain how neural networks work in simple terms."
+                                Command="{Binding SendSuggestedPromptCommand}"
+                                CommandParameter="Explain how neural networks work in simple terms."
+                                Style="{StaticResource FridaySecondaryButton}"
+                                HorizontalOptions="Fill" />
+                        <Button Text="What is the weather in Manila right now?"
+                                Command="{Binding SendSuggestedPromptCommand}"
+                                CommandParameter="What is the weather in Manila right now?"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                HorizontalOptions="Fill" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- Live Conversation Messages -->
+            <CollectionView x:Name="MessagesCollection"
+                            ItemsSource="{Binding Messages}"
+                            IsVisible="{Binding HasMessages}"
+                            ItemsUpdatingScrollMode="KeepLastItemInView">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:UiChatMessage">
+                        <Grid Padding="2,0">
+                            <!-- User Bubble -->
+                            <Border IsVisible="{Binding IsUser}"
+                                    HorizontalOptions="End"
+                                    MaximumWidthRequest="310"
+                                    BackgroundColor="#312E81"
+                                    Stroke="#4F46E5"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 16,16,4,16"
+                                    Padding="12,9">
+                                <VerticalStackLayout Spacing="3">
+                                    <Label Text="{Binding Text}"
+                                           FontSize="14"
+                                           TextColor="White"
+                                           LineBreakMode="WordWrap" />
+                                    <Label Text="{Binding TimestampText}"
+                                           FontSize="10"
+                                           TextColor="#C7D2FE"
+                                           HorizontalTextAlignment="End" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <!-- FRIDAY Assistant Bubble -->
+                            <Border IsVisible="{Binding IsAssistant}"
+                                    HorizontalOptions="Start"
+                                    MaximumWidthRequest="340"
+                                    BackgroundColor="{StaticResource FridaySurface}"
+                                    Stroke="{StaticResource FridayBorder}"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 16,16,16,4"
+                                    Padding="12,10">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label IsVisible="{Binding HasActivitySummary}"
+                                           Text="{Binding ActivitySummaryText}"
+                                           FontSize="11"
+                                           FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource FridayCyanBright}"
+                                           LineBreakMode="WordWrap" />
+
+                                    <Label Text="{Binding Text}"
+                                           FontSize="14"
+                                           TextColor="{StaticResource FridayText}"
+                                           LineBreakMode="WordWrap" />
+
+                                    <Border IsVisible="{Binding HasTablePreview}"
+                                            BackgroundColor="#0B1120"
+                                            Stroke="{StaticResource FridayBorder}"
+                                            StrokeShape="RoundRectangle 8"
+                                            Padding="8,6">
+                                        <Label Text="{Binding TablePreviewText}"
+                                               FontSize="12"
+                                               TextColor="#CBD5E1"
+                                               LineBreakMode="WordWrap" />
+                                    </Border>
+
+                                    <!-- Pending Destructive Confirmation Card -->
+                                    <Border IsVisible="{Binding HasPendingConfirmation}"
+                                            BackgroundColor="#2A1C0E"
+                                            Stroke="{StaticResource FridayWarning}"
+                                            StrokeShape="RoundRectangle 10"
+                                            Padding="10,8">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Label Text="{Binding PendingConfirmation.PromptMessage}"
+                                                   FontSize="12"
+                                                   TextColor="#FDE68A"
+                                                   LineBreakMode="WordWrap" />
+                                            <HorizontalStackLayout Spacing="8">
+                                                <Button Text="Confirm"
+                                                        Command="{Binding Source={x:Reference RootChatPage}, Path=ViewModel.ConfirmPendingActionCommand, x:DataType=views:ChatPage}"
+                                                        CommandParameter="{Binding PendingConfirmation}"
+                                                        BackgroundColor="{StaticResource FridayDanger}"
+                                                        TextColor="White"
+                                                        FontSize="12"
+                                                        CornerRadius="8"
+                                                        Padding="12,6"
+                                                        MinimumHeightRequest="36"
+                                                        HeightRequest="36" />
+                                                <Button Text="Cancel"
+                                                        Command="{Binding Source={x:Reference RootChatPage}, Path=ViewModel.CancelPendingActionCommand, x:DataType=views:ChatPage}"
+                                                        CommandParameter="{Binding PendingConfirmation}"
+                                                        Style="{StaticResource FridaySecondaryButton}"
+                                                        FontSize="12"
+                                                        Padding="12,6"
+                                                        MinimumHeightRequest="36"
+                                                        HeightRequest="36" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+
+                                    <Label Text="{Binding TimestampText}"
+                                           FontSize="10"
+                                           TextColor="{StaticResource FridayMuted}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <!-- Busy Indicator + Bottom Touch Composer -->
+        <VerticalStackLayout Grid.Row="3" Spacing="4" BackgroundColor="{StaticResource FridaySurface}">
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               HeightRequest="20"
+                               Color="{StaticResource FridayCyanBright}"
+                               Margin="0,4,0,0" />
+
+            <Border Margin="10,6,10,10"
+                    BackgroundColor="{StaticResource FridayBg}"
+                    Stroke="{StaticResource FridayBorder}"
+                    StrokeShape="RoundRectangle 16"
+                    Padding="10,6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Editor Text="{Binding ComposerText}"
+                            Placeholder="Ask FRIDAY anything..."
+                            AutoSize="TextChanges"
+                            MaximumHeightRequest="110"
+                            Keyboard="Chat"
+                            VerticalOptions="Center" />
+
+                    <Button Grid.Column="1"
+                            Text="Send"
+                            Command="{Binding SendMessageCommand}"
+                            Style="{StaticResource FridayPrimaryButton}"
+                            CornerRadius="12"
+                            MinimumWidthRequest="70"
+                            HeightRequest="44"
+                            VerticalOptions="End" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

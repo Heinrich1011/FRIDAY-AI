@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FridayAI.Mobile.ViewModels"
+             x:Class="FridayAI.Mobile.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="FRIDAY Connection">
+
+    <ScrollView BackgroundColor="{StaticResource FridayBg}">
+        <VerticalStackLayout Padding="14" Spacing="14">
+
+            <Border Style="{StaticResource FridayCard}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Backend Server URL" Style="{StaticResource FridayTitle}" FontSize="16" />
+                    <Label Text="FridayAI.Mobile connects securely to your FRIDAY ASP.NET Core backend. Groq keys, MCP tools, and SQLite records remain strictly on the server."
+                           FontSize="12"
+                           TextColor="{StaticResource FridayMuted}"
+                           LineBreakMode="WordWrap" />
+
+                    <Border BackgroundColor="{StaticResource FridayBg}"
+                            Stroke="{StaticResource FridayBorder}"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="10,4">
+                        <Entry Text="{Binding BackendUrl}"
+                               Placeholder="http://10.0.2.2:5200 or https://your-friday-host"
+                               Keyboard="Url" />
+                    </Border>
+
+                    <Label Text="Quick Presets:" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                    <FlexLayout Wrap="Wrap" JustifyContent="Start">
+                        <Button Text="Android Emulator (10.0.2.2:5200)"
+                                Command="{Binding ApplyPresetCommand}"
+                                CommandParameter="http://10.0.2.2:5200"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                Margin="0,0,6,6" />
+                        <Button Text="Localhost (:5200)"
+                                Command="{Binding ApplyPresetCommand}"
+                                CommandParameter="http://localhost:5200"
+                                Style="{StaticResource FridaySecondaryButton}"
+                                Margin="0,0,6,6" />
+                    </FlexLayout>
+
+                    <Label Text="Optional Mobile API Key (X-Friday-Mobile-Key)" FontSize="12" TextColor="{StaticResource FridayMuted}" />
+                    <Border BackgroundColor="{StaticResource FridayBg}"
+                            Stroke="{StaticResource FridayBorder}"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="10,4">
+                        <Entry Text="{Binding MobileApiKey}"
+                               Placeholder="Leave blank unless MobileApi:ApiKey is set on server"
+                               IsPassword="True" />
+                    </Border>
+
+                    <Button Text="Save &amp; Test Connection"
+                            Command="{Binding SaveAndTestCommand}"
+                            Style="{StaticResource FridayPrimaryButton}" />
+
+                    <ActivityIndicator IsRunning="{Binding IsTesting}"
+                                       IsVisible="{Binding IsTesting}"
+                                       Color="{StaticResource FridayCyanBright}" />
+
+                    <Label Text="{Binding TestResultText}"
+                           FontSize="13"
+                           TextColor="{Binding TestResultColor}"
+                           LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource FridayCard}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Security &amp; Architecture" Style="{StaticResource FridayTitle}" FontSize="15" />
+                    <Label Text="• No Groq API keys, SQLite credentials, or MCP filesystem access are embedded in the APK."
+                           FontSize="12"
+                           TextColor="{StaticResource FridayMuted}"
+                           LineBreakMode="WordWrap" />
+                    <Label Text="• All AI routing, web search, tasks, and destructive confirmation checks execute on your FRIDAY backend."
+                           FontSize="12"
+                           TextColor="{StaticResource FridayMuted}"
+                           LineBreakMode="WordWrap" />
+                    <Label Text="• Voice Mode keeps hands-free listening active across turns until you explicitly switch it OFF."
+                           FontSize="12"
+                           TextColor="{StaticResource FridayMuted}"
+                           LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+

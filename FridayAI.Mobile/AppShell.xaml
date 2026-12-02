@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="FridayAI.Mobile.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:FridayAI.Mobile.Views"
+    Shell.FlyoutBehavior="Disabled"
+    Title="FRIDAY AI">
+
+    <TabBar>
+        <ShellContent
+            Title="FRIDAY"
+            Icon="{StaticResource IconChat}"
+            ContentTemplate="{DataTemplate views:ChatPage}"
+            Route="chat" />
+
+        <ShellContent
+            Title="Tasks"
+            Icon="{StaticResource IconTasks}"
+            ContentTemplate="{DataTemplate views:TasksPage}"
+            Route="tasks" />
+
+        <ShellContent
+            Title="History"
+            Icon="{StaticResource IconHistory}"
+            ContentTemplate="{DataTemplate views:SessionsPage}"
+            Route="history" />
+
+        <ShellContent
+            Title="Settings"
+            Icon="{StaticResource IconSettings}"
+            ContentTemplate="{DataTemplate views:SettingsPage}"
+            Route="settings" />
+    </TabBar>
+
+</Shell>

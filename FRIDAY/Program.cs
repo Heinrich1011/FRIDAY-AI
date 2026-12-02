@@ -71,12 +71,18 @@ builder.Services.Configure<FileMcpOptions>(opts =>
     }
 });
 builder.Services.Configure<List<ExternalMcpServerOptions>>(builder.Configuration.GetSection(ExternalMcpServerOptions.SectionName));
+builder.Services.Configure<MapOptions>(builder.Configuration.GetSection(MapOptions.SectionName));
 
 // Register Groq HttpClient WITHOUT default HTTP header/request loggers to prevent Authorization header leakage
 builder.Services.AddHttpClient<IGroqLlmClient, GroqLlmClient>(client =>
 {
     var timeoutSec = builder.Configuration.GetValue<int?>("Groq:TimeoutSeconds") ?? 45;
     client.Timeout = TimeSpan.FromSeconds(Math.Clamp(timeoutSec, 10, 120));
+}).RemoveAllLoggers();
+
+builder.Services.AddHttpClient<IWebSearchService, LiveWebSearchService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
 }).RemoveAllLoggers();
 
 builder.Services.AddScoped<IAuditLogger, AuditLoggerService>();
@@ -86,6 +92,8 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<PrivacyAndDataManagementService>();
 builder.Services.AddFridayMcpModules();
 builder.Services.AddSingleton<McpToolRelevanceSelector>();
+builder.Services.AddSingleton<RequestIntentRouter>();
+builder.Services.AddSingleton<ApkDownloadService>();
 builder.Services.AddScoped<IFridayOrchestrator, FridayOrchestrator>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -161,6 +169,13 @@ if (hasHttpsEndpoint)
 {
     app.UseHttpsRedirection();
 }
+
+var downloadsDir = Path.Combine(
+    app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
+    "downloads");
+Directory.CreateDirectory(downloadsDir);
+
+app.UseStaticFiles(ApkDownloadService.BuildStaticFileOptions());
 
 app.UseRouting();
 app.UseAuthorization();
