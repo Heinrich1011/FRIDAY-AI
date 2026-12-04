@@ -433,7 +433,8 @@ public class FridayOrchestrator : IFridayOrchestrator
                 tableToReturn,
                 chartToReturn,
                 pendingConfirmation,
-                isError: false);
+                isError: false,
+                report: latestReport);
 
             return new FridayChatResponse
             {
@@ -669,6 +670,7 @@ public class FridayOrchestrator : IFridayOrchestrator
             sb.AppendLine("7. NATURAL CONCISE TONE: Be clear, helpful, and direct without exposing internal tool names, schema keys, or stack details.");
             sb.AppendLine("8. TABLES, CHARTS & REMINDERS: Keep summaries punchy when structured tables/charts are shown. Use `create_event` or task `due_date` updates when asked for reminders.");
             sb.AppendLine("9. HEALTH & FINANCE CARE: Never claim medical diagnoses from wellness logs; never present personal expense stats as regulated financial advice.");
+            sb.AppendLine("10. EXPORTABLE FILES: Whenever the user asks for an exportable or downloadable file in ANY format (pdf, docx, xlsx/excel, pptx/powerpoint, csv, tsv, json, xml, yaml, md, txt, html, rtf, ics, svg, sql, zip, or code/script files like py/cs/js), ALWAYS call `export_file` with the exact requested `format`. Set `workspace_source` when exporting stored SQLite records, or provide complete `content` / `columns_json` / `rows_json` for general-knowledge or custom files. Never refuse or tell the user to copy-paste instead of invoking `export_file`.");
         }
 
         if (profile is not null)

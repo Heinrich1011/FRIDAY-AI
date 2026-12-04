@@ -118,5 +118,17 @@ public class ApiChatController : ControllerBase
 
         return File(file.Bytes, file.ContentType, file.FileName);
     }
+
+    [HttpGet("/api/exports/{exportId}")]
+    public async Task<IActionResult> DownloadExport(string exportId, CancellationToken ct = default)
+    {
+        var file = await _reports.GetExportedFileAsync(exportId, ct);
+        if (file is null)
+        {
+            return NotFound("Exported file was not found.");
+        }
+
+        return File(file.Bytes, file.ContentType, file.FileName);
+    }
 }
 

@@ -65,6 +65,94 @@ public sealed class FridayApiService
     public Task<ApiCallResult<MobileProfileDto>> SaveProfileAsync(SaveMobileProfileRequestDto request, CancellationToken ct = default)
         => SendAsync(HttpMethod.Post, "/api/mobile/profile", request, FridayJsonContext.Default.SaveMobileProfileRequestDto, FridayJsonContext.Default.MobileProfileDto, ct);
 
+    public async Task<ApiCallResult<string>> DownloadExportedFileAsync(string downloadUrl, string fileName, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(downloadUrl))
+        {
+            return new ApiCallResult<string>(false, null, "Export download URL is missing.");
+        }
+
+        Uri targetUri;
+        if (Uri.TryCreate(downloadUrl, UriKind.Absolute, out var absUri))
+        {
+            targetUri = absUri;
+        }
+        else
+        {
+            var baseUrl = _settings.BackendBaseUrl;
+            var rel = downloadUrl.StartsWith('/') ? downloadUrl : "/" + downloadUrl;
+            if (!Uri.TryCreate($"{baseUrl}{rel}", UriKind.Absolute, out targetUri!))
+            {
+                return new ApiCallResult<string>(false, null, $"Invalid backend URL configured: {baseUrl}");
+            }
+        }
+
+        if (DeviceInfo.Platform == DevicePlatform.Android
+            && DeviceInfo.DeviceType != DeviceType.Virtual
+            && (targetUri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                || targetUri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)))
+        {
+            return new ApiCallResult<string>(
+                false,
+                null,
+                "Cannot use 'localhost' on a physical phone because it refers to the phone itself. Open Settings and set your live Render HTTPS URL (for example https://friday-ai.onrender.com).");
+        }
+
+        using var req = new HttpRequestMessage(HttpMethod.Get, targetUri);
+        var key = _settings.MobileApiKey;
+        if (!string.IsNullOrWhiteSpace(key))
+        {
+            req.Headers.TryAddWithoutValidation("X-Friday-Mobile-Key", key);
+        }
+
+        try
+        {
+            using var res = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (res.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return new ApiCallResult<string>(false, null, "Unauthorized: configure the matching Mobile API Key in Settings.", res.StatusCode);
+            }
+
+            if (!res.IsSuccessStatusCode)
+            {
+                var body = await res.Content.ReadAsStringAsync(ct);
+                var msg = string.IsNullOrWhiteSpace(body)
+                    ? $"Download failed ({(int)res.StatusCode})."
+                    : $"Download failed ({(int)res.StatusCode}): {body}";
+                return new ApiCallResult<string>(false, null, msg, res.StatusCode);
+            }
+
+            var rawName = string.IsNullOrWhiteSpace(fileName) ? "friday_export.txt" : Path.GetFileName(fileName);
+            var safeName = string.Concat(rawName.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch));
+            if (string.IsNullOrWhiteSpace(safeName))
+            {
+                safeName = "friday_export.txt";
+            }
+
+            var exportDir = Path.Combine(FileSystem.CacheDirectory, "exports");
+            Directory.CreateDirectory(exportDir);
+            var localPath = Path.Combine(exportDir, safeName);
+
+            await using var stream = await res.Content.ReadAsStreamAsync(ct);
+            await using var fs = new FileStream(localPath, FileMode.Create, FileAccess.Write, FileShare.Read);
+            await stream.CopyToAsync(fs, ct);
+
+            return new ApiCallResult<string>(true, localPath, null, res.StatusCode);
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new ApiCallResult<string>(false, null, "Timed out downloading exported file from FRIDAY server.");
+        }
+        catch (HttpRequestException ex)
+        {
+            return new ApiCallResult<string>(false, null, $"Cannot download exported file: {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            return new ApiCallResult<string>(false, null, $"Unexpected download error: {ex.Message}");
+        }
+    }
+
     private Task<ApiCallResult<TResponse>> SendAsync<TResponse>(
         HttpMethod method,
         string relativePath,

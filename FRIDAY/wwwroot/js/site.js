@@ -240,19 +240,53 @@
             </div>`;
     };
 
+    function formatFileSize(bytes) {
+        const n = Number(bytes) || 0;
+        if (n <= 0) return "";
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
     window.buildReportHtml = function (report) {
         if (!report || !report.reportId) return "";
+
+        const files = Array.isArray(report.files) && report.files.length > 0
+            ? report.files
+            : [
+                report.pdfDownloadUrl ? { fileName: "report.pdf", format: "pdf", sizeBytes: 0, downloadUrl: report.pdfDownloadUrl } : null,
+                report.docxDownloadUrl ? { fileName: "report.docx", format: "docx", sizeBytes: 0, downloadUrl: report.docxDownloadUrl } : null
+            ].filter(Boolean);
+
+        if (files.length === 0) return "";
+
+        const fileRowsHtml = files.map(f => {
+            const fmt = String(f.format || "file").toUpperCase();
+            const sizeText = formatFileSize(f.sizeBytes);
+            const nameText = escapeHtml(f.fileName || `export.${fmt.toLowerCase()}`);
+            return `
+                <div class="friday-export-file-row">
+                    <div class="d-flex align-items-center gap-2 min-w-0">
+                        <span class="friday-format-badge">${escapeHtml(fmt)}</span>
+                        <span class="small fw-semibold text-truncate">${nameText}</span>
+                        ${sizeText ? `<span class="small text-secondary flex-shrink-0">(${escapeHtml(sizeText)})</span>` : ""}
+                    </div>
+                    <a class="btn btn-sm btn-outline-info flex-shrink-0"
+                       href="${escapeHtml(f.downloadUrl)}"
+                       download="${nameText}">
+                        Download ${escapeHtml(fmt)}
+                    </a>
+                </div>`;
+        }).join("");
+
         return `
             <div class="friday-report-card p-3">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div>
-                        <div class="fw-bold text-info">${escapeHtml(report.title || "Generated Report")}</div>
-                        <div class="small text-secondary">${escapeHtml(report.summary || "")}</div>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <a class="btn btn-sm btn-outline-info" href="${escapeHtml(report.pdfDownloadUrl)}" target="_blank" rel="noopener">Download PDF</a>
-                        <a class="btn btn-sm btn-outline-light" href="${escapeHtml(report.docxDownloadUrl)}" target="_blank" rel="noopener">Download DOCX</a>
-                    </div>
+                <div class="mb-2">
+                    <div class="fw-bold text-info">${escapeHtml(report.title || "Exportable File Ready")}</div>
+                    <div class="small text-secondary">${escapeHtml(report.summary || "")}</div>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    ${fileRowsHtml}
                 </div>
             </div>`;
     };

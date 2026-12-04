@@ -292,6 +292,99 @@ public partial class ChatViewModel : ObservableObject
     }
 
     [RelayCommand]
+    public async Task OpenExportedFileAsync(ExportedFileItemDto? item)
+    {
+        if (item is null) return;
+        var localPath = await DownloadExportItemToCacheAsync(item);
+        if (localPath is null) return;
+
+        var readOnlyFile = string.IsNullOrWhiteSpace(item.ContentType)
+            ? new ReadOnlyFile(localPath)
+            : new ReadOnlyFile(localPath, item.ContentType);
+        try
+        {
+            var opened = await Launcher.Default.OpenAsync(new OpenFileRequest(item.FileName, readOnlyFile));
+            if (!opened)
+            {
+                await ShareCachedFileAsync(localPath, item);
+            }
+        }
+        catch
+        {
+            await ShareCachedFileAsync(localPath, item);
+        }
+    }
+
+    [RelayCommand]
+    public async Task ShareExportedFileAsync(ExportedFileItemDto? item)
+    {
+        if (item is null) return;
+        var localPath = await DownloadExportItemToCacheAsync(item);
+        if (localPath is null) return;
+
+        await ShareCachedFileAsync(localPath, item);
+    }
+
+    private async Task ShareCachedFileAsync(string localPath, ExportedFileItemDto item)
+    {
+        var shareFile = string.IsNullOrWhiteSpace(item.ContentType)
+            ? new ShareFile(localPath)
+            : new ShareFile(localPath, item.ContentType);
+        try
+        {
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = item.FileName,
+                File = shareFile
+            });
+        }
+        catch (Exception ex)
+        {
+            AddDownloadErrorBubble($"Could not share {item.FileName}: {ex.Message}");
+        }
+    }
+
+    private async Task<string?> DownloadExportItemToCacheAsync(ExportedFileItemDto item)
+    {
+        if (string.IsNullOrWhiteSpace(item.DownloadUrl)) return null;
+        IsBusy = true;
+        try
+        {
+            var res = await _api.DownloadExportedFileAsync(item.DownloadUrl, item.FileName);
+            if (!res.Success || string.IsNullOrWhiteSpace(res.Data))
+            {
+                AddDownloadErrorBubble(res.ErrorMessage ?? $"Could not download {item.FileName}.");
+                return null;
+            }
+
+            return res.Data;
+        }
+        catch (Exception ex)
+        {
+            AddDownloadErrorBubble($"Could not download {item.FileName}: {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void AddDownloadErrorBubble(string message)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            Messages.Add(new UiChatMessage
+            {
+                Role = "assistant",
+                Text = message,
+                IsError = true,
+                TimestampText = DateTime.Now.ToString("h:mm tt")
+            });
+        });
+    }
+
+    [RelayCommand]
     public async Task StartNewConversationAsync()
     {
         _settings.ActiveSessionId = null;
@@ -392,6 +485,7 @@ public partial class ChatViewModel : ObservableObject
                         Text = parsed.CleanText,
                         ActivitySummaryText = m.ActivitySummary.Count > 0 ? string.Join("  •  ", m.ActivitySummary) : string.Empty,
                         Tables = parsed.Tables,
+                        Report = m.Report,
                         PendingConfirmation = isLastAssistant ? res.Data.PendingConfirmation : null,
                         TimestampText = m.CreatedAtUtc.ToLocalTime().ToString("h:mm tt")
                     });
@@ -480,6 +574,7 @@ public partial class ChatViewModel : ObservableObject
                         Text = parsed.CleanText,
                         ActivitySummaryText = activityText,
                         Tables = parsed.Tables,
+                        Report = payload.Report,
                         PendingConfirmation = payload.PendingConfirmation,
                         IsError = payload.IsError,
                         TimestampText = DateTime.Now.ToString("h:mm tt")

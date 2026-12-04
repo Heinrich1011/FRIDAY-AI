@@ -61,6 +61,30 @@ public class RequestIntentRouter
             || lower.Contains("weekly summary")
             || lower.Contains("productivity");
 
+        bool hasExplicitExportPhrase = ContainsAnyWord(lower, "export", "exportable", "download", "downloadable")
+            || lower.Contains("give me a file")
+            || lower.Contains("give me the file")
+            || lower.Contains("create a file")
+            || lower.Contains("generate a file")
+            || lower.Contains("save as ")
+            || lower.Contains("export as ")
+            || lower.Contains("export to ")
+            || lower.Contains("convert to ");
+
+        bool mentionsExportFormat = ContainsAnyWord(lower,
+            "pdf", "docx", "xlsx", "xls", "excel", "spreadsheet",
+            "pptx", "ppt", "powerpoint", "slides", "presentation",
+            "csv", "tsv", "json", "xml", "yaml", "yml",
+            "html", "rtf", "ics", "ical", "svg", "sql", "zip", "txt", "markdown")
+            || Regex.IsMatch(lower, @"\.(pdf|docx|xlsx|xls|pptx|ppt|csv|tsv|json|xml|ya?ml|md|txt|html?|rtf|ics|svg|sql|zip|py|cs|js|ts|ps1|sh)\b", RegexOptions.CultureInvariant);
+
+        bool hasExportCreationVerb = ContainsAnyWord(lower,
+            "export", "exportable", "download", "downloadable", "give", "create",
+            "make", "generate", "save", "build", "prepare", "convert", "turn", "produce", "send", "write");
+
+        bool hasExportFileIntent = hasExplicitExportPhrase
+            || (mentionsExportFormat && hasExportCreationVerb && !lower.StartsWith("what is ", StringComparison.Ordinal) && !lower.StartsWith("explain ", StringComparison.Ordinal));
+
         bool hasTimeSensitiveWebSignal =
             lower.Contains("latest news")
             || lower.Contains("current weather")
@@ -115,16 +139,23 @@ public class RequestIntentRouter
             || lower.Contains("my projects")
             || lower.Contains("my goals");
 
-        // 1. Live time-sensitive external web info (when not asking about user's personal SQLite records)
-        if (hasTimeSensitiveWebSignal && !hasWorkspaceEntitySignal && !hasPersonalPlanningSignal && !hasCrudActionVerb)
+        // 1. Live time-sensitive external web info (when not asking about user's personal SQLite records or exportable files)
+        if (hasTimeSensitiveWebSignal && !hasWorkspaceEntitySignal && !hasPersonalPlanningSignal && !hasCrudActionVerb && !hasExportFileIntent)
         {
             return FridayRouteKind.CurrentWebInfo;
         }
 
-        // 2. Hybrid personal + general knowledge (e.g., "Explain MCP using my FRIDAY project", "Which one for my project?")
+        // 2. Hybrid personal + general knowledge (including general-knowledge exportable file requests!)
         if ((hasGeneralExplanationCue || ContainsAnyWord(lower, "recommend", "suggest", "apply", "example")) && isProjectTieIn)
         {
             return FridayRouteKind.HybridProjectAndGeneral;
+        }
+
+        if (hasExportFileIntent)
+        {
+            return (hasWorkspaceEntitySignal || hasPersonalPlanningSignal || hasPersonalPossessive)
+                ? FridayRouteKind.PersonalMcp
+                : FridayRouteKind.HybridProjectAndGeneral;
         }
 
         // 3. Explicit personal data / MCP actions / planning

@@ -185,6 +185,7 @@ public sealed class MobileApiController : ControllerBase
                 m.Content,
                 m.ActivitySummaryJson,
                 m.TableJson,
+                m.ReportJson,
                 m.CreatedAt
             })
             .ToListAsync(ct);
@@ -197,6 +198,7 @@ public sealed class MobileApiController : ControllerBase
                 Content = m.Content,
                 ActivitySummary = DeserializeSafe<List<string>>(m.ActivitySummaryJson) ?? new List<string>(),
                 Table = DeserializeSafe<TableResult>(m.TableJson),
+                Report = DeserializeSafe<ReportArtifactInfo>(m.ReportJson),
                 CreatedAtUtc = m.CreatedAt
             })
             .ToList();
@@ -566,6 +568,7 @@ public sealed class MobileChatMessageDto
     public string Content { get; set; } = string.Empty;
     public List<string> ActivitySummary { get; set; } = new();
     public TableResult? Table { get; set; }
+    public ReportArtifactInfo? Report { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 

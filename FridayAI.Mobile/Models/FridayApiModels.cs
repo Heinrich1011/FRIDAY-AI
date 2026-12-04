@@ -17,6 +17,8 @@ namespace FridayAI.Mobile.Models;
 [JsonSerializable(typeof(DashboardSummaryDto))]
 [JsonSerializable(typeof(MobileProfileDto))]
 [JsonSerializable(typeof(SaveMobileProfileRequestDto))]
+[JsonSerializable(typeof(ExportedFileItemDto))]
+[JsonSerializable(typeof(ReportArtifactInfoDto))]
 public sealed partial class FridayJsonContext : JsonSerializerContext
 {
 }
@@ -83,6 +85,23 @@ public sealed class ChartConfigurationDto
     public string SourceDescription { get; set; } = string.Empty;
 }
 
+public sealed class ExportedFileItemDto
+{
+    public string ExportId { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string Format { get; set; } = string.Empty;
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long SizeBytes { get; set; }
+    public string DownloadUrl { get; set; } = string.Empty;
+
+    public string FormatBadge => string.IsNullOrWhiteSpace(Format) ? "FILE" : Format.Trim().ToUpperInvariant();
+    public string SizeDisplay => SizeBytes < 1024
+        ? $"{SizeBytes} B"
+        : SizeBytes < 1024 * 1024
+            ? $"{SizeBytes / 1024.0:0.0} KB"
+            : $"{SizeBytes / (1024.0 * 1024.0):0.00} MB";
+}
+
 public sealed class ReportArtifactInfoDto
 {
     public string ReportId { get; set; } = string.Empty;
@@ -90,6 +109,38 @@ public sealed class ReportArtifactInfoDto
     public string Summary { get; set; } = string.Empty;
     public string PdfDownloadUrl { get; set; } = string.Empty;
     public string DocxDownloadUrl { get; set; } = string.Empty;
+    public List<ExportedFileItemDto> Files { get; set; } = new();
+
+    public List<ExportedFileItemDto> GetDownloadableFiles()
+    {
+        if (Files.Count > 0) return Files;
+        var list = new List<ExportedFileItemDto>();
+        if (!string.IsNullOrWhiteSpace(PdfDownloadUrl))
+        {
+            list.Add(new ExportedFileItemDto
+            {
+                ExportId = ReportId,
+                FileName = $"{(string.IsNullOrWhiteSpace(ReportId) ? "friday_report" : ReportId)}.pdf",
+                Format = "pdf",
+                ContentType = "application/pdf",
+                DownloadUrl = PdfDownloadUrl
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(DocxDownloadUrl))
+        {
+            list.Add(new ExportedFileItemDto
+            {
+                ExportId = ReportId,
+                FileName = $"{(string.IsNullOrWhiteSpace(ReportId) ? "friday_report" : ReportId)}.docx",
+                Format = "docx",
+                ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                DownloadUrl = DocxDownloadUrl
+            });
+        }
+
+        return list;
+    }
 }
 
 public sealed class ChatSessionSummaryDto
@@ -121,6 +172,7 @@ public sealed class ChatMessageDto
     public string Content { get; set; } = string.Empty;
     public List<string> ActivitySummary { get; set; } = new();
     public TableResultDto? Table { get; set; }
+    public ReportArtifactInfoDto? Report { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 }
 
@@ -306,6 +358,10 @@ public partial class UiChatMessage : ObservableObject
     public partial List<TableResultDto> Tables { get; set; } = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReport), nameof(ExportFiles))]
+    public partial ReportArtifactInfoDto? Report { get; set; }
+
+    [ObservableProperty]
     public partial PendingConfirmationDto? PendingConfirmation { get; set; }
 
     [ObservableProperty]
@@ -319,6 +375,8 @@ public partial class UiChatMessage : ObservableObject
     public bool HasText => !string.IsNullOrWhiteSpace(Text);
     public bool HasActivitySummary => !string.IsNullOrWhiteSpace(ActivitySummaryText);
     public bool HasTables => Tables.Count > 0;
+    public List<ExportedFileItemDto> ExportFiles => Report?.GetDownloadableFiles() ?? new();
+    public bool HasReport => ExportFiles.Count > 0;
     public bool HasPendingConfirmation => PendingConfirmation is not null;
 }
 

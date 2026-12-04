@@ -81,10 +81,26 @@ public class StoredReportFile
     public string FileName { get; set; } = "report.bin";
 }
 
+public class FileExportRequest
+{
+    public string Format { get; set; } = "txt";
+    public string? FileName { get; set; }
+    public string? Title { get; set; }
+    public string? Summary { get; set; }
+    public string? Content { get; set; }
+    public List<string> Columns { get; set; } = new();
+    public List<List<string>> Rows { get; set; } = new();
+    public string? WorkspaceSource { get; set; }
+    public string Timeframe { get; set; } = "all";
+    public TimeSpan UserUtcOffset { get; set; } = TimeSpan.Zero;
+}
+
 public interface IReportGeneratorService
 {
     Task<ReportArtifactInfo> GenerateReportAsync(ReportGenerationRequest request, CancellationToken ct = default);
     Task<StoredReportFile?> GetReportFileAsync(string reportId, string format, CancellationToken ct = default);
+    Task<ReportArtifactInfo> ExportFileAsync(FileExportRequest request, CancellationToken ct = default);
+    Task<StoredReportFile?> GetExportedFileAsync(string exportId, CancellationToken ct = default);
 }
 
 public interface IAuditLogger

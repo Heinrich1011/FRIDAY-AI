@@ -451,6 +451,70 @@
                                         </BindableLayout.ItemTemplate>
                                     </VerticalStackLayout>
 
+                                    <!-- Downloadable Export Files Card -->
+                                    <Border IsVisible="{Binding HasReport}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWellBg}, Dark={StaticResource DarkFridayWellBg}}"
+                                            Stroke="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
+                                            StrokeShape="RoundRectangle 12"
+                                            Padding="10,8">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Label Text="{Binding Report.Title, TargetNullValue='Export Ready'}"
+                                                   FontSize="12"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
+                                                   LineBreakMode="TailTruncation" />
+                                            <VerticalStackLayout Spacing="6"
+                                                                 BindableLayout.ItemsSource="{Binding ExportFiles}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="models:ExportedFileItemDto">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" Padding="2">
+                                                            <Border BackgroundColor="{AppThemeBinding Light={StaticResource LightFridaySurface}, Dark={StaticResource DarkFridaySurface}}"
+                                                                    Stroke="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}"
+                                                                    StrokeShape="RoundRectangle 6"
+                                                                    Padding="6,3"
+                                                                    VerticalOptions="Center">
+                                                                <Label Text="{Binding FormatBadge}"
+                                                                       FontSize="10"
+                                                                       FontAttributes="Bold"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource LightFridayCyanBright}, Dark={StaticResource DarkFridayCyanBright}}" />
+                                                            </Border>
+                                                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                                                <Label Text="{Binding FileName}"
+                                                                       FontSize="12"
+                                                                       FontAttributes="Bold"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource LightFridayText}, Dark={StaticResource DarkFridayText}}"
+                                                                       LineBreakMode="TailTruncation" />
+                                                                <Label Text="{Binding SizeDisplay}"
+                                                                       FontSize="10"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource LightFridayMuted}, Dark={StaticResource DarkFridayMuted}}" />
+                                                            </VerticalStackLayout>
+                                                            <Button Grid.Column="2"
+                                                                    Text="Open"
+                                                                    Command="{Binding Source={x:Reference RootChatPage}, Path=ViewModel.OpenExportedFileCommand, x:DataType=views:ChatPage}"
+                                                                    CommandParameter="{Binding .}"
+                                                                    Style="{StaticResource FridayPrimaryButton}"
+                                                                    FontSize="11"
+                                                                    Padding="10,4"
+                                                                    MinimumHeightRequest="32"
+                                                                    HeightRequest="32"
+                                                                    VerticalOptions="Center" />
+                                                            <Button Grid.Column="3"
+                                                                    Text="Share"
+                                                                    Command="{Binding Source={x:Reference RootChatPage}, Path=ViewModel.ShareExportedFileCommand, x:DataType=views:ChatPage}"
+                                                                    CommandParameter="{Binding .}"
+                                                                    Style="{StaticResource FridaySecondaryButton}"
+                                                                    FontSize="11"
+                                                                    Padding="10,4"
+                                                                    MinimumHeightRequest="32"
+                                                                    HeightRequest="32"
+                                                                    VerticalOptions="Center" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+
                                     <!-- Pending Destructive Confirmation Card -->
                                     <Border IsVisible="{Binding HasPendingConfirmation}"
                                             BackgroundColor="{AppThemeBinding Light={StaticResource LightFridayWarnBg}, Dark={StaticResource DarkFridayWarnBg}}"

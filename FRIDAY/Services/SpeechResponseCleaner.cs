@@ -24,7 +24,8 @@ public static partial class SpeechResponseCleaner
         TableResult? table = null,
         ChartConfiguration? chart = null,
         PendingConfirmationDto? pendingConfirmation = null,
-        bool isError = false)
+        bool isError = false,
+        ReportArtifactInfo? report = null)
     {
         if (pendingConfirmation is not null && !string.IsNullOrWhiteSpace(pendingConfirmation.PromptMessage))
         {
@@ -60,6 +61,11 @@ public static partial class SpeechResponseCleaner
         else if (string.IsNullOrWhiteSpace(cleanedBody) && chart is not null && !string.IsNullOrWhiteSpace(chart.Title))
         {
             cleanedBody = $"I have prepared the chart for {SanitizeInlineText(chart.Title)}.";
+        }
+        else if (string.IsNullOrWhiteSpace(cleanedBody) && report is not null && report.Files.Count > 0)
+        {
+            var firstFile = report.Files[0];
+            cleanedBody = $"Your downloadable {firstFile.Format.ToUpperInvariant()} file is ready in the chat.";
         }
         else if (string.IsNullOrWhiteSpace(cleanedBody) && hadCodeBlock)
         {

@@ -62,7 +62,14 @@ public class McpToolRelevanceSelector
         bool wantsDelete = ContainsAnyWord(lower, "delete", "remove", "erase", "drop", "trash", "discard", "clear");
         bool wantsModify = wantsDelete || ContainsAnyWord(lower, "update", "rename", "edit", "change", "modify", "move", "reschedule", "mark", "complete", "finish", "done", "add", "create", "new", "log", "record", "set", "track");
         bool wantsChart = ContainsAnyWord(lower, "chart", "graph", "plot", "visual", "visualize", "visualise", "pie", "doughnut", "bar", "line", "trend", "compare", "comparison");
-        bool wantsReport = ContainsAnyWord(lower, "report", "pdf", "docx", "export");
+        bool wantsExportFile = ContainsAnyWord(lower,
+            "export", "exportable", "download", "downloadable",
+            "csv", "tsv", "xlsx", "xls", "excel", "spreadsheet",
+            "pptx", "ppt", "powerpoint", "slide", "slides", "presentation",
+            "docx", "word", "pdf", "json", "xml", "yaml", "yml",
+            "html", "txt", "rtf", "ics", "ical", "svg", "sql", "zip", "markdown", "script", "file")
+            || Regex.IsMatch(lower, @"\.(pdf|docx|xlsx|xls|pptx|ppt|csv|tsv|json|xml|ya?ml|md|txt|html?|rtf|ics|svg|sql|zip|py|cs|js|ts|ps1|sh)\b", RegexOptions.CultureInvariant);
+        bool wantsReport = ContainsAnyWord(lower, "report", "pdf", "docx") || wantsExportFile;
         bool wantsFollowUp = ContainsAnyWord(lower, "it", "that", "those", "this", "them", "previous", "last", "first", "second", "third", "instead", "only")
             || lower.Contains("first one") || lower.Contains("second one") || lower.Contains("that one") || lower.Contains("make that");
 
@@ -173,11 +180,12 @@ public class McpToolRelevanceSelector
             }
         }
 
-        if (wantsChart || wantsReport)
+        if (wantsChart || wantsReport || wantsExportFile)
         {
             modules.Add("analytics");
             if (wantsChart) explicitTools.Add("build_chart_from_data");
             if (wantsReport) explicitTools.Add("generate_report");
+            if (wantsExportFile) explicitTools.Add("export_file");
         }
 
         // 3. Conversational context carry-over for follow-up turns
@@ -258,13 +266,13 @@ public class McpToolRelevanceSelector
             }
 
             // When in a broad focus/search/summary multi-module query without write verbs, omit rarely-needed create/update schemas in secondary modules
-            if (!wantsModify && modules.Count >= 3 && tool.Safety == McpToolSafety.Write && tool.Name != "generate_report")
+            if (!wantsModify && modules.Count >= 3 && tool.Safety == McpToolSafety.Write && tool.Name != "generate_report" && tool.Name != "export_file")
             {
                 continue;
             }
 
             // Always allow chart helper when charting is mentioned
-            if (tool.ModuleName == "analytics" && !wantsReport && tool.Name == "generate_report" && modules.Count >= 2)
+            if (tool.ModuleName == "analytics" && !wantsReport && !wantsExportFile && (tool.Name == "generate_report" || tool.Name == "export_file") && modules.Count >= 2)
             {
                 continue;
             }

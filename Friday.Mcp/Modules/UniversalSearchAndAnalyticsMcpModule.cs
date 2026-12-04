@@ -91,6 +91,26 @@ public class UniversalSearchAndAnalyticsMcpModule : IMcpToolModule
         },
         new()
         {
+            Name = "export_file",
+            ModuleName = ModuleName,
+            HumanActionDescription = "Generated downloadable export file",
+            Description = "Creates a real downloadable/exportable file in ANY requested format (pdf, docx, xlsx/excel, pptx/powerpoint, csv, tsv, json, xml, yaml, md, txt, html, rtf, ics, svg, sql, zip, or code/text extensions like py, cs, js, ts, sh, ps1). Use workspace_source for real SQLite records or pass content/columns_json/rows_json for custom or general-knowledge exports.",
+            Safety = McpToolSafety.Write,
+            InputSchema = McpSchemaHelper.CreateObjectSchema(new Dictionary<string, object>
+            {
+                ["format"] = McpSchemaHelper.Prop("string", "Target file format/extension requested by user (e.g. pdf, docx, xlsx, pptx, csv, tsv, json, xml, yaml, md, txt, html, rtf, ics, svg, sql, zip, py, cs, js)"),
+                ["file_name"] = McpSchemaHelper.Prop("string", "Optional filename without or with extension"),
+                ["title"] = McpSchemaHelper.Prop("string", "Document or dataset title"),
+                ["summary"] = McpSchemaHelper.Prop("string", "Short description of exported contents"),
+                ["content"] = McpSchemaHelper.Prop("string", "Full text, markdown, code, script, JSON, XML, HTML, or slide sections to write into the file"),
+                ["columns_json"] = McpSchemaHelper.Prop("string", "Optional JSON string array of column headers, e.g. [\"Name\",\"Value\"]"),
+                ["rows_json"] = McpSchemaHelper.Prop("string", "Optional JSON 2D array of rows, e.g. [[\"Alpha\",\"10\"],[\"Beta\",\"20\"]]"),
+                ["workspace_source"] = McpSchemaHelper.Prop("string", "Set to export real stored SQLite data directly; use 'none' for custom/general content", new[] { "none", "tasks", "expenses", "projects", "schedule", "notes", "health", "productivity" }),
+                ["timeframe"] = McpSchemaHelper.Prop("string", "Time window when workspace_source is set", new[] { "today", "this_week", "this_month", "all" })
+            }, required: new[] { "format" })
+        },
+        new()
+        {
             Name = "build_chart_from_data",
             ModuleName = ModuleName,
             HumanActionDescription = "Created a chart from your records",
@@ -615,6 +635,67 @@ public class UniversalSearchAndAnalyticsMcpModule : IMcpToolModule
                     report: artifact);
             }
 
+            case "export_file":
+            {
+                var format = McpSchemaHelper.GetRequiredString(arguments, "format", 40);
+                var fileName = McpSchemaHelper.GetOptionalString(arguments, "file_name", 150);
+                var title = McpSchemaHelper.GetOptionalString(arguments, "title", 180);
+                var summary = McpSchemaHelper.GetOptionalString(arguments, "summary", 600);
+                var content = McpSchemaHelper.GetOptionalString(arguments, "content", 60000);
+                var columnsJson = McpSchemaHelper.GetOptionalString(arguments, "columns_json", 4000);
+                var rowsJson = McpSchemaHelper.GetOptionalString(arguments, "rows_json", 40000);
+                var workspaceSource = McpSchemaHelper.GetOptionalString(arguments, "workspace_source", 60) ?? "none";
+                var timeframe = McpSchemaHelper.GetOptionalString(arguments, "timeframe", 40) ?? "all";
+
+                var columns = ParseStringArrayOrCsv(columnsJson);
+                var rows = ParseRowsArray(rowsJson);
+
+                try
+                {
+                    var artifact = await _reportGenerator.ExportFileAsync(new FileExportRequest
+                    {
+                        Format = format,
+                        FileName = fileName,
+                        Title = title,
+                        Summary = summary,
+                        Content = content,
+                        Columns = columns,
+                        Rows = rows,
+                        WorkspaceSource = workspaceSource,
+                        Timeframe = timeframe,
+                        UserUtcOffset = context.UserUtcOffset
+                    }, ct);
+
+                    var file = artifact.Files.FirstOrDefault();
+                    var fmtLabel = (file?.Format ?? format).ToUpperInvariant();
+                    var nameLabel = file?.FileName ?? artifact.Title;
+
+                    return McpToolCallResult.Ok(
+                        toolName,
+                        ModuleName,
+                        $"Generated downloadable {fmtLabel} file '{nameLabel}'",
+                        new
+                        {
+                            export_id = artifact.ReportId,
+                            title = artifact.Title,
+                            summary = artifact.Summary,
+                            file_name = nameLabel,
+                            format = file?.Format ?? format,
+                            size_bytes = file?.SizeBytes ?? 0,
+                            download_url = file?.DownloadUrl ?? $"/api/exports/{artifact.ReportId}"
+                        },
+                        report: artifact);
+                }
+                catch (ArgumentException ex)
+                {
+                    return McpToolCallResult.Fail(toolName, ModuleName, ex.Message);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return McpToolCallResult.Fail(toolName, ModuleName, ex.Message);
+                }
+            }
+
             case "build_chart_from_data":
             {
                 var chartType = McpSchemaHelper.GetRequiredString(arguments, "chart_type", 40);
@@ -665,6 +746,67 @@ public class UniversalSearchAndAnalyticsMcpModule : IMcpToolModule
             default:
                 return McpToolCallResult.Fail(toolName, ModuleName, $"Unknown analytics tool '{toolName}'.");
         }
+    }
+
+    private static List<string> ParseStringArrayOrCsv(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return new List<string>();
+        var trimmed = raw.Trim();
+        if (trimmed.StartsWith('['))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(trimmed);
+                if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                {
+                    return doc.RootElement.EnumerateArray()
+                        .Select(e => e.ValueKind == JsonValueKind.String ? (e.GetString() ?? string.Empty) : e.ToString())
+                        .ToList();
+                }
+            }
+            catch
+            {
+                // Fall back to comma splitting below
+            }
+        }
+
+        return trimmed.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+    }
+
+    private static List<List<string>> ParseRowsArray(string? raw)
+    {
+        var result = new List<List<string>>();
+        if (string.IsNullOrWhiteSpace(raw)) return result;
+        var trimmed = raw.Trim();
+        if (!trimmed.StartsWith('[')) return result;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return result;
+
+            foreach (var rowEl in doc.RootElement.EnumerateArray())
+            {
+                if (rowEl.ValueKind != JsonValueKind.Array) continue;
+                var cells = new List<string>();
+                foreach (var cellEl in rowEl.EnumerateArray())
+                {
+                    cells.Add(cellEl.ValueKind switch
+                    {
+                        JsonValueKind.String => cellEl.GetString() ?? string.Empty,
+                        JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
+                        _ => cellEl.ToString()
+                    });
+                }
+                result.Add(cells);
+            }
+        }
+        catch
+        {
+            // Return parsed rows cleanly if JSON input was partial
+        }
+
+        return result;
     }
 }
 

@@ -1029,6 +1029,214 @@ public class FridayIntegrationTests : IDisposable
         Assert.Contains("friday:themechange", js);
     }
 
+    [Fact]
+    public async Task FileExportService_GeneratesValidRealFilesAcrossFormats()
+    {
+        using var scope = _provider.CreateScope();
+        var reports = scope.ServiceProvider.GetRequiredService<IReportGeneratorService>();
+
+        var sampleColumns = new List<string> { "Item", "Status", "Hours" };
+        var sampleRows = new List<List<string>>
+        {
+            new() { "API Architecture", "Done", "4.5" },
+            new() { "Mobile Export UI", "In Progress", "3.0" }
+        };
+
+        var pdfArtifact = await reports.ExportFileAsync(new FileExportRequest
+        {
+            Format = "pdf",
+            Title = "Sprint Summary",
+            FileName = "sprint_summary",
+            Content = "# Sprint Highlights\nEverything is on track.",
+            Columns = sampleColumns,
+            Rows = sampleRows
+        });
+        var pdfFile = Assert.Single(pdfArtifact.Files);
+        var pdfBytes = await reports.GetExportedFileAsync(pdfFile.ExportId);
+        Assert.NotNull(pdfBytes);
+        Assert.Equal("pdf", pdfFile.Format);
+        Assert.Equal("sprint_summary.pdf", pdfFile.FileName);
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfBytes!.Bytes, 0, 5));
+
+        var docxArtifact = await reports.ExportFileAsync(new FileExportRequest
+        {
+            Format = "docx",
+            Title = "Sprint Word Doc",
+            Content = "Executive briefing paragraph.",
+            Columns = sampleColumns,
+            Rows = sampleRows
+        });
+        var docxFile = Assert.Single(docxArtifact.Files);
+        var docxBytes = await reports.GetExportedFileAsync(docxFile.ExportId);
+        Assert.NotNull(docxBytes);
+        using (var ms = new MemoryStream(docxBytes!.Bytes))
+        using (var wordDoc = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ms, false))
+        {
+            Assert.Contains("Executive briefing paragraph.", wordDoc.MainDocumentPart!.Document!.InnerText);
+        }
+
+        var xlsxArtifact = await reports.ExportFileAsync(new FileExportRequest
+        {
+            Format = "excel",
+            Title = "Sprint Sheet",
+            Columns = sampleColumns,
+            Rows = sampleRows
+        });
+        var xlsxFile = Assert.Single(xlsxArtifact.Files);
+        Assert.Equal("xlsx", xlsxFile.Format);
+        Assert.EndsWith(".xlsx", xlsxFile.FileName);
+        var xlsxBytes = await reports.GetExportedFileAsync(xlsxFile.ExportId);
+        Assert.NotNull(xlsxBytes);
+        using (var ms = new MemoryStream(xlsxBytes!.Bytes))
+        using (var ssDoc = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(ms, false))
+        {
+            var sheetPart = ssDoc.WorkbookPart!.WorksheetParts.First();
+            Assert.Contains("API Architecture", sheetPart.Worksheet!.InnerText);
+        }
+
+        var pptxArtifact = await reports.ExportFileAsync(new FileExportRequest
+        {
+            Format = "powerpoint",
+            Title = "Sprint Deck",
+            Content = "Slide One Overview\n---\nSlide Two Roadmap\n* Milestone A\n* Milestone B",
+            Columns = sampleColumns,
+            Rows = sampleRows
+        });
+        var pptxFile = Assert.Single(pptxArtifact.Files);
+        Assert.Equal("pptx", pptxFile.Format);
+        Assert.EndsWith(".pptx", pptxFile.FileName);
+        var pptxBytes = await reports.GetExportedFileAsync(pptxFile.ExportId);
+        Assert.NotNull(pptxBytes);
+        using (var ms = new MemoryStream(pptxBytes!.Bytes))
+        using (var presDoc = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(ms, false))
+        {
+            Assert.True(presDoc.PresentationPart!.SlideParts.Count() >= 2);
+        }
+
+        var csv = await reports.ExportFileAsync(new FileExportRequest { Format = "csv", Title = "Data", Columns = sampleColumns, Rows = sampleRows });
+        var csvText = Encoding.UTF8.GetString((await reports.GetExportedFileAsync(csv.Files[0].ExportId))!.Bytes);
+        Assert.Contains("Item,Status,Hours", csvText);
+        Assert.Contains("API Architecture,Done,4.5", csvText);
+
+        var tsv = await reports.ExportFileAsync(new FileExportRequest { Format = "tsv", Title = "Data", Columns = sampleColumns, Rows = sampleRows });
+        Assert.Contains("Item\tStatus\tHours", Encoding.UTF8.GetString((await reports.GetExportedFileAsync(tsv.Files[0].ExportId))!.Bytes));
+
+        var json = await reports.ExportFileAsync(new FileExportRequest { Format = "json", Title = "Data", Columns = sampleColumns, Rows = sampleRows });
+        var jsonText = Encoding.UTF8.GetString((await reports.GetExportedFileAsync(json.Files[0].ExportId))!.Bytes);
+        using (var parsedJson = JsonDocument.Parse(jsonText))
+        {
+            Assert.Equal("Data", parsedJson.RootElement.GetProperty("title").GetString());
+        }
+
+        var xml = await reports.ExportFileAsync(new FileExportRequest { Format = "xml", Title = "Data", Columns = sampleColumns, Rows = sampleRows });
+        var xmlText = Encoding.UTF8.GetString((await reports.GetExportedFileAsync(xml.Files[0].ExportId))!.Bytes);
+        var xDoc = System.Xml.Linq.XDocument.Parse(xmlText);
+        Assert.Equal("FridayExport", xDoc.Root!.Name.LocalName);
+
+        foreach (var fmt in new[] { "yaml", "html", "md", "rtf", "ics", "svg", "py" })
+        {
+            var custom = await reports.ExportFileAsync(new FileExportRequest
+            {
+                Format = fmt,
+                Title = $"Sample {fmt}",
+                Content = fmt == "py" ? "def greet():\n    return 'hello friday'\n" : $"Content for {fmt}",
+                Columns = sampleColumns,
+                Rows = sampleRows
+            });
+            var customFile = Assert.Single(custom.Files);
+            var loaded = await reports.GetExportedFileAsync(customFile.ExportId);
+            Assert.NotNull(loaded);
+            Assert.EndsWith($".{fmt}", customFile.FileName);
+            Assert.True(loaded!.Bytes.Length > 10);
+        }
+
+        var zip = await reports.ExportFileAsync(new FileExportRequest
+        {
+            Format = "zip",
+            Title = "Bundle",
+            Content = "Bundle readme content",
+            Columns = sampleColumns,
+            Rows = sampleRows
+        });
+        var zipFile = Assert.Single(zip.Files);
+        var zipBytes = await reports.GetExportedFileAsync(zipFile.ExportId);
+        Assert.NotNull(zipBytes);
+        using (var ms = new MemoryStream(zipBytes!.Bytes))
+        using (var archive = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Read))
+        {
+            Assert.True(archive.Entries.Count >= 2);
+        }
+
+        Assert.Null(await reports.GetExportedFileAsync("../secret"));
+        Assert.Null(await reports.GetExportedFileAsync("not-a-valid-guid"));
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            reports.ExportFileAsync(new FileExportRequest { Format = "exe", Title = "Bad", Content = "nope" }));
+    }
+
+    [Fact]
+    public async Task FileExport_WorkspaceSourceIntentAndMobileSession_WorkEndToEnd()
+    {
+        using var scope = _provider.CreateScope();
+        var mcp = scope.ServiceProvider.GetRequiredService<IMcpClient>();
+        var router = scope.ServiceProvider.GetRequiredService<RequestIntentRouter>();
+        var selector = scope.ServiceProvider.GetRequiredService<McpToolRelevanceSelector>();
+        var orchestrator = scope.ServiceProvider.GetRequiredService<IFridayOrchestrator>();
+        var reports = scope.ServiceProvider.GetRequiredService<IReportGeneratorService>();
+
+        using var taskArgs = JsonDocument.Parse("""{"title":"Prepare Q4 Export Demo","priority":"High","category":"Work"}""");
+        var created = await mcp.CallToolAsync("create_task", taskArgs.RootElement, new McpToolCallContext());
+        Assert.True(created.Success);
+
+        Assert.Equal(FridayRouteKind.PersonalMcp, router.Classify("Export my tasks as an Excel spreadsheet", null));
+        Assert.Equal(FridayRouteKind.HybridProjectAndGeneral, router.Classify("Export a PowerPoint deck comparing Python and C#", null));
+
+        var allTools = await mcp.ListToolsAsync();
+        var selectedTools = selector.SelectRelevantTools(
+            "Give me a downloadable xlsx file of my tasks",
+            null,
+            allTools);
+        Assert.Contains(selectedTools, t => t.Name == "export_file");
+
+        _fakeGroq.EnqueueToolCall("export_file", """{"format":"xlsx","workspace_source":"tasks","title":"Tasks Workbook"}""");
+        _fakeGroq.EnqueueText("Your Excel workbook of tasks is ready to download.");
+
+        var turn = await orchestrator.ProcessMessageAsync(new FridayChatRequest
+        {
+            Message = "Give me an Excel file of my tasks",
+            InputMode = "text"
+        });
+
+        Assert.False(turn.IsError);
+        Assert.NotNull(turn.Report);
+        Assert.Single(turn.Report!.Files);
+        var file = turn.Report.Files[0];
+        Assert.Equal("xlsx", file.Format);
+        Assert.StartsWith("/api/exports/", file.DownloadUrl);
+        Assert.Contains("Excel workbook of tasks is ready", turn.SpokenSummary);
+        Assert.Contains("downloadable XLSX file is ready", SpeechResponseCleaner.CleanForSpeech("", report: turn.Report));
+
+        var loaded = await reports.GetExportedFileAsync(file.ExportId);
+        Assert.NotNull(loaded);
+        using (var ms = new MemoryStream(loaded!.Bytes))
+        using (var ssDoc = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(ms, false))
+        {
+            var sheetPart = ssDoc.WorkbookPart!.WorksheetParts.First();
+            Assert.Contains("Prepare Q4 Export Demo", sheetPart.Worksheet!.InnerText);
+        }
+
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["MobileApp:ApkVersion"] = "1.0.7" })
+            .Build();
+        var mobileCtrl = BuildMobileApiController(scope, cfg);
+        var sessionRes = await mobileCtrl.GetSessionDetail(turn.SessionId, CancellationToken.None);
+        var okObj = Assert.IsType<OkObjectResult>(sessionRes.Result);
+        var detail = Assert.IsType<FRIDAY.Controllers.MobileChatSessionDetailDto>(okObj.Value);
+        var assistantMsg = detail.Messages.Last(m => m.Role == "assistant");
+        Assert.NotNull(assistantMsg.Report);
+        Assert.Single(assistantMsg.Report!.Files);
+        Assert.Equal(file.ExportId, assistantMsg.Report.Files[0].ExportId);
+    }
+
     private static FRIDAY.Controllers.MobileApiController BuildMobileApiController(IServiceScope scope, IConfiguration config)
     {
         var sp = scope.ServiceProvider;

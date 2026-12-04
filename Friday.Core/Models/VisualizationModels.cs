@@ -41,6 +41,16 @@ public class TableResult
     public string? SourceDescription { get; set; }
 }
 
+public class ExportedFileItem
+{
+    public string ExportId { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public string Format { get; set; } = string.Empty;
+    public string ContentType { get; set; } = "application/octet-stream";
+    public long SizeBytes { get; set; }
+    public string DownloadUrl { get; set; } = string.Empty;
+}
+
 public class ReportArtifactInfo
 {
     public string ReportId { get; set; } = string.Empty;
@@ -48,6 +58,7 @@ public class ReportArtifactInfo
     public string Summary { get; set; } = string.Empty;
     public string PdfDownloadUrl { get; set; } = string.Empty;
     public string DocxDownloadUrl { get; set; } = string.Empty;
+    public List<ExportedFileItem> Files { get; set; } = new();
     public DateTime GeneratedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
